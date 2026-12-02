@@ -16,6 +16,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Build static demo
+        run: npm run build
       - name: Test simulation and vendored data
         run: npm test
       - name: Check static app syntax

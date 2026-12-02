@@ -36,6 +36,18 @@ python3 -m http.server 8080
 
 Or use the live GitHub Pages demo above.
 
+### Build the deployable artifact
+
+```sh
+npm run build
+python3 -m http.server 8080 --directory dist
+# open http://localhost:8080/
+```
+
+`npm run build` validates the vendored JSON and writes a self-contained `dist/` with a
+`build.json` manifest (version, commit, SHA-256 per file). The Pages workflow deploys `dist/`, not
+the repository root.
+
 ### Demo script
 
 1. Start on **Faulty**.
@@ -110,6 +122,7 @@ The model distinguishes:
 
 ```sh
 npm test
+npm run build
 ```
 
 The Node test suite covers:
@@ -146,7 +159,9 @@ data/faulty-booking.json    faulty check-then-act witness
 data/safe-booking.json      owner-mediated repair
 data/SOURCES.json           provenance and hashes
 tests/                      data and simulation tests
+scripts/build.mjs           static artifact builder and build manifest
 docs/demo.png               demo screenshot
+dist/                       generated deployment artifact (gitignored)
 ```
 
 ## Issue #19
