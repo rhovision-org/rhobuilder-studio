@@ -35,7 +35,10 @@ theorem submit_idempotent (s : Slot) (first retry : Nat) :
 theorem first_receipt_preserved (s : Slot) (retry original : Nat)
     (h : receiptId s = some original) :
     receiptId (submit s retry) = some original := by
-  cases s <;> simp [receiptId, submit] at *
+  cases s with
+  | missing => simp [receiptId] at h
+  | executed r => exact h
+  | finalized r => exact h
 
 theorem finalize_preserves_receipt (s : Slot) :
     receiptId (finalize s) = receiptId s := by
