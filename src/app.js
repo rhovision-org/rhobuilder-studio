@@ -67,6 +67,33 @@ function currentDesign() {
   return state.designs[state.designKey];
 }
 
+function issueUrl() {
+  const design = currentDesign();
+  if (!design) return "https://github.com/rhovision-org/rhobuilder-studio/issues/new?title=Demo%201%20feedback";
+  const params = new URLSearchParams({
+    title: `Demo 1 feedback: ${design.studio.title}`,
+    body: [
+      `Live demo: ${window.location.href}`,
+      `Design: ${design.studio.title} (${design.studio.id})`,
+      `Schedule: ${state.schedule}`,
+      `Step: ${state.sim?.step ?? 0} / ${state.sim?.queue.length ?? 0}`,
+      `Outcome: ${state.sim?.outcome ?? "not started"}`,
+      "",
+      "What should change?",
+      "",
+    ].join("\n"),
+  });
+  return `https://github.com/rhovision-org/rhobuilder-studio/issues/new?${params.toString()}`;
+}
+
+function updateIssueLinks() {
+  const url = issueUrl();
+  for (const id of ["add-issue", "footer-add-issue"]) {
+    const link = $(id);
+    if (link) link.href = url;
+  }
+}
+
 function showToast(message) {
   const toast = $("toast");
   toast.textContent = message;
@@ -199,6 +226,7 @@ function locateRace(raceId) {
 
 function renderAll() {
   if (!state.sim) return;
+  updateIssueLinks();
   renderHeader();
   renderGraph();
   renderRacePanel();

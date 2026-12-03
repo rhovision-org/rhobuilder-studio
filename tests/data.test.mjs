@@ -84,3 +84,10 @@ test("the safe model carries the owner-mediated pattern and marks R-002 repaired
   assert.equal(safe.safePattern.repairs[0], "R-002");
   assert.equal(safe.races.find((race) => race.id === "R-002").severity, "resolved");
 });
+
+test("the demo interface includes a direct feedback issue link", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /id="add-issue"/);
+  assert.match(html, /rhobuilder-studio\/issues\/new/);
+  assert.match(html, /id="footer-add-issue"/);
+});

@@ -59,6 +59,13 @@ the repository root.
 5. Use the palette to inspect pinned primitive metadata and network roots.
 6. Export the current design as `rhobuilder.design/v1` JSON.
 
+## Feedback
+
+The live interface has **Add an issue** in the header and footer. The link opens a new
+`rhovision-org/rhobuilder-studio` issue with the current design, schedule, step and outcome prefilled.
+
+Direct link: **https://github.com/rhovision-org/rhobuilder-studio/issues/new**
+
 ## Boundary: what lives here vs. the core builder
 
 **Consumed from `rhovision-org/rhobuilder`:**

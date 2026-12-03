@@ -130,6 +130,13 @@ code {
 }
 .text-link { font-size: 12px; color: var(--muted); }
 .text-link:hover { color: var(--text); }
+.issue-link {
+  border-color: rgba(124, 156, 255, 0.34);
+  color: #dce6ff;
+  background: rgba(124, 156, 255, 0.1);
+  white-space: nowrap;
+}
+.issue-link:hover { color: #fff; background: rgba(124, 156, 255, 0.2); }
 
 /* Hero */
 .hero {
