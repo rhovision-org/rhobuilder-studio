@@ -1,0 +1,5 @@
+# Studio ride: shallow model
+
+The owner-slot abstraction erases record bindings and cryptography, retaining absence, execution, finalization and the first receipt identifier. The seven Lean statements concern this abstraction only. The independent JS oracle in `tests/cooperation-model.test.mjs` additionally checks all 4^6 inventory shapes, including incomplete receipts, against the production reconciliation implementation. It also checks duplicate and finalization semantics for every lifecycle step.
+
+Run `lake build` here with Lean 4.12.0; the module prints the axiom footprint of each theorem. Run `npm test` from the Studio root for implementation checks. A successful build establishes only the shallow statements, not Rholang refinement, cryptographic provenance, independent RhoBuilder runtime parity or live Rholo finality. The pinned design export remains `owed` until the upstream obligation and its implementation correspondence can be reviewed and established. No changes to RhoBuilder are required by this package.

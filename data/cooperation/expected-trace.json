@@ -1,0 +1,44 @@
+[
+  {
+    "kind": "need",
+    "actor": "Alice",
+    "network": "Playground",
+    "operationId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/need",
+    "parent": null
+  },
+  {
+    "kind": "offer",
+    "actor": "Bob",
+    "network": "Testnet",
+    "operationId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/offer",
+    "parent": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/need"
+  },
+  {
+    "kind": "acceptance",
+    "actor": "Alice",
+    "network": "Playground",
+    "operationId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/acceptance",
+    "parent": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/offer"
+  },
+  {
+    "kind": "confirmation",
+    "actor": "Bob",
+    "network": "Playground",
+    "operationId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/confirmation",
+    "parent": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/acceptance"
+  },
+  {
+    "kind": "fulfillment",
+    "actor": "Bob",
+    "network": "Testnet",
+    "operationId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/fulfillment",
+    "parent": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/confirmation"
+  },
+  {
+    "kind": "acknowledgment",
+    "actor": "Alice",
+    "network": "Playground",
+    "operationId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/acknowledgment",
+    "parent": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/fulfillment"
+  }
+]
