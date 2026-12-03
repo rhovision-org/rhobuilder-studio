@@ -1,0 +1,197 @@
+{
+  "app": {
+    "name": "Cooperative ride",
+    "slug": "cooperative-ride"
+  },
+  "ok": true,
+  "owed": [
+    "ride-workflow"
+  ],
+  "reuse": {
+    "checks": [
+      {
+        "detail": "ride-workflow has kind \"custom\"; the protected-domain check cannot classify it",
+        "id": "new",
+        "status": "warn"
+      }
+    ],
+    "conflicts": [],
+    "extend": [],
+    "graph": {
+      "edges": [
+        {
+          "arms": [
+            "Payments.ensureAccount",
+            "Payments.depositFacet"
+          ],
+          "from": "booking",
+          "id": "booking-pays-account",
+          "kind": "call",
+          "optional": false,
+          "source": "RShare/contracts/src/deploy/40_payments.rho",
+          "status": "implemented",
+          "to": "account",
+          "verb": "pays"
+        },
+        {
+          "arms": [
+            "CommissionEscrowFactory.createFunded"
+          ],
+          "from": "publication",
+          "id": "commission-funds-escrow",
+          "kind": "call",
+          "optional": false,
+          "source": "RPrint/contracts/src/deploy/21_commission_escrow.rho",
+          "status": "implemented",
+          "to": "purse",
+          "verb": "funds"
+        },
+        {
+          "arms": [
+            "CommissionProposal.attachCover",
+            "RsureAdapter.policy"
+          ],
+          "from": "publication",
+          "id": "commission-covers-policy",
+          "kind": "call",
+          "optional": true,
+          "source": "RPrint/contracts/src/deploy/06_rsure.rho",
+          "status": "implemented",
+          "to": "policy",
+          "verb": "covers"
+        },
+        {
+          "arms": [
+            "Article.attachKnowledge",
+            "RgenAdapter.verify"
+          ],
+          "from": "publication",
+          "id": "article-anchors-provenance",
+          "kind": "call",
+          "optional": true,
+          "source": "RPrint/contracts/src/deploy/05_rgen.rho",
+          "status": "implemented",
+          "to": "provenance",
+          "verb": "anchors"
+        },
+        {
+          "arms": [
+            "Policy.settleClaim",
+            "Payments.ensureAccount"
+          ],
+          "from": "policy",
+          "id": "policy-settles-account",
+          "kind": "call",
+          "optional": false,
+          "source": "RSure/contracts/src/deploy/17_policy.rho",
+          "status": "implemented",
+          "to": "account",
+          "verb": "settles"
+        }
+      ],
+      "vertices": [
+        {
+          "id": "account",
+          "kind": "record",
+          "owner": "r-cash"
+        },
+        {
+          "id": "purse",
+          "kind": "capability",
+          "owner": "r-cash"
+        },
+        {
+          "id": "policy",
+          "kind": "cell",
+          "owner": "r-sure"
+        },
+        {
+          "id": "slip",
+          "kind": "cell",
+          "owner": "r-sure"
+        },
+        {
+          "id": "rgen_claim",
+          "kind": "cell",
+          "owner": "r-gen"
+        },
+        {
+          "id": "kasset",
+          "kind": "cell",
+          "owner": "r-gen"
+        },
+        {
+          "id": "provenance",
+          "kind": "cell",
+          "owner": "r-gen"
+        },
+        {
+          "id": "listing",
+          "kind": "cell",
+          "owner": "r-share"
+        },
+        {
+          "id": "booking",
+          "kind": "cell",
+          "owner": "r-share"
+        },
+        {
+          "id": "publication",
+          "kind": "cell",
+          "owner": "r-print"
+        },
+        {
+          "id": "bridge",
+          "kind": "cell",
+          "owner": "r-bridge"
+        }
+      ]
+    },
+    "missing": [],
+    "new": [
+      "ride-workflow"
+    ],
+    "ok": true,
+    "overrides": [],
+    "reuse": [],
+    "schema": "rhobuilder.reuse-report/v1",
+    "verdict": "pass"
+  },
+  "schema": "rhobuilder.design-check/v1",
+  "source": "path",
+  "strict": false,
+  "strictFailed": false,
+  "validation": {
+    "checks": [
+      {
+        "detail": "rhobuilder.design/v1",
+        "id": "schema",
+        "status": "ok"
+      },
+      {
+        "detail": "Cooperative ride",
+        "id": "app.name",
+        "status": "ok"
+      },
+      {
+        "detail": "cooperative-ride",
+        "id": "app.slug",
+        "status": "ok"
+      },
+      {
+        "detail": "playground, testnet",
+        "id": "app.networks",
+        "status": "ok"
+      },
+      {
+        "detail": "stated",
+        "id": "uniqueValue",
+        "status": "ok"
+      }
+    ],
+    "ok": true,
+    "schema": "rhobuilder.design-validation/v1"
+  },
+  "verdict": "pass",
+  "writes": false
+}

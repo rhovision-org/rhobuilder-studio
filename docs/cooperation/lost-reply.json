@@ -1,0 +1,227 @@
+{
+  "mode": "model trace",
+  "transport": "two loopback HTTP owners with separate SQLite files",
+  "scenario": "lostReply",
+  "events": [
+    "submission reply lost",
+    "fresh read-only client recovered executed confirmation",
+    "Playground unavailable",
+    "replacement owner recovered identical receipt from disk",
+    "duplicate retained first deploy; Bob may fulfill"
+  ],
+  "status": "closed",
+  "detail": "All six linked receipts have matching owner model finality.",
+  "next": null,
+  "records": [
+    {
+      "receipt": {
+        "intent": {
+          "version": 1,
+          "interactionId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001",
+          "operationId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/need",
+          "network": "Playground",
+          "genesis": "model-pg-1",
+          "shard": "/playground",
+          "contract": "model:ride:needs",
+          "kind": "need",
+          "actor": "Alice",
+          "message": "I need a ride.",
+          "referencedRecord": null
+        },
+        "attempt": 1,
+        "deployId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/need/attempt/1",
+        "blockId": "model-pg-1/block/model-pg-1|/playground|model:ride:needs|Alice|ride-001/need/attempt/1"
+      },
+      "finality": {
+        "genesis": "model-pg-1",
+        "shard": "/playground",
+        "contract": "model:ride:needs",
+        "interactionId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001",
+        "operationId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/need",
+        "deployId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/need/attempt/1",
+        "blockId": "model-pg-1/block/model-pg-1|/playground|model:ride:needs|Alice|ride-001/need/attempt/1",
+        "outcome": "model-finalized-success"
+      }
+    },
+    {
+      "receipt": {
+        "intent": {
+          "version": 1,
+          "interactionId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001",
+          "operationId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/offer",
+          "network": "Testnet",
+          "genesis": "model-tn-1",
+          "shard": "/testnet",
+          "contract": "model:ride:offers",
+          "kind": "offer",
+          "actor": "Bob",
+          "message": "I can provide the ride.",
+          "referencedRecord": {
+            "genesis": "model-pg-1",
+            "shard": "/playground",
+            "contract": "model:ride:needs",
+            "interactionId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001",
+            "operationId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/need"
+          }
+        },
+        "attempt": 1,
+        "deployId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/offer/attempt/1",
+        "blockId": "model-tn-1/block/model-pg-1|/playground|model:ride:needs|Alice|ride-001/offer/attempt/1"
+      },
+      "finality": {
+        "genesis": "model-tn-1",
+        "shard": "/testnet",
+        "contract": "model:ride:offers",
+        "interactionId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001",
+        "operationId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/offer",
+        "deployId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/offer/attempt/1",
+        "blockId": "model-tn-1/block/model-pg-1|/playground|model:ride:needs|Alice|ride-001/offer/attempt/1",
+        "outcome": "model-finalized-success"
+      }
+    },
+    {
+      "receipt": {
+        "intent": {
+          "version": 1,
+          "interactionId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001",
+          "operationId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/acceptance",
+          "network": "Playground",
+          "genesis": "model-pg-1",
+          "shard": "/playground",
+          "contract": "model:ride:needs",
+          "kind": "acceptance",
+          "actor": "Alice",
+          "message": "I accept this offer.",
+          "referencedRecord": {
+            "genesis": "model-tn-1",
+            "shard": "/testnet",
+            "contract": "model:ride:offers",
+            "interactionId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001",
+            "operationId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/offer"
+          }
+        },
+        "attempt": 1,
+        "deployId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/acceptance/attempt/1",
+        "blockId": "model-pg-1/block/model-pg-1|/playground|model:ride:needs|Alice|ride-001/acceptance/attempt/1"
+      },
+      "finality": {
+        "genesis": "model-pg-1",
+        "shard": "/playground",
+        "contract": "model:ride:needs",
+        "interactionId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001",
+        "operationId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/acceptance",
+        "deployId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/acceptance/attempt/1",
+        "blockId": "model-pg-1/block/model-pg-1|/playground|model:ride:needs|Alice|ride-001/acceptance/attempt/1",
+        "outcome": "model-finalized-success"
+      }
+    },
+    {
+      "receipt": {
+        "intent": {
+          "version": 1,
+          "interactionId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001",
+          "operationId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/confirmation",
+          "network": "Playground",
+          "genesis": "model-pg-1",
+          "shard": "/playground",
+          "contract": "model:ride:needs",
+          "kind": "confirmation",
+          "actor": "Bob",
+          "message": "I confirm the commitment.",
+          "referencedRecord": {
+            "genesis": "model-pg-1",
+            "shard": "/playground",
+            "contract": "model:ride:needs",
+            "interactionId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001",
+            "operationId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/acceptance"
+          }
+        },
+        "attempt": 1,
+        "deployId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/confirmation/attempt/1",
+        "blockId": "model-pg-1/block/model-pg-1|/playground|model:ride:needs|Alice|ride-001/confirmation/attempt/1"
+      },
+      "finality": {
+        "genesis": "model-pg-1",
+        "shard": "/playground",
+        "contract": "model:ride:needs",
+        "interactionId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001",
+        "operationId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/confirmation",
+        "deployId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/confirmation/attempt/1",
+        "blockId": "model-pg-1/block/model-pg-1|/playground|model:ride:needs|Alice|ride-001/confirmation/attempt/1",
+        "outcome": "model-finalized-success"
+      }
+    },
+    {
+      "receipt": {
+        "intent": {
+          "version": 1,
+          "interactionId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001",
+          "operationId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/fulfillment",
+          "network": "Testnet",
+          "genesis": "model-tn-1",
+          "shard": "/testnet",
+          "contract": "model:ride:offers",
+          "kind": "fulfillment",
+          "actor": "Bob",
+          "message": "I provided the ride.",
+          "referencedRecord": {
+            "genesis": "model-pg-1",
+            "shard": "/playground",
+            "contract": "model:ride:needs",
+            "interactionId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001",
+            "operationId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/confirmation"
+          }
+        },
+        "attempt": 1,
+        "deployId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/fulfillment/attempt/1",
+        "blockId": "model-tn-1/block/model-pg-1|/playground|model:ride:needs|Alice|ride-001/fulfillment/attempt/1"
+      },
+      "finality": {
+        "genesis": "model-tn-1",
+        "shard": "/testnet",
+        "contract": "model:ride:offers",
+        "interactionId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001",
+        "operationId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/fulfillment",
+        "deployId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/fulfillment/attempt/1",
+        "blockId": "model-tn-1/block/model-pg-1|/playground|model:ride:needs|Alice|ride-001/fulfillment/attempt/1",
+        "outcome": "model-finalized-success"
+      }
+    },
+    {
+      "receipt": {
+        "intent": {
+          "version": 1,
+          "interactionId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001",
+          "operationId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/acknowledgment",
+          "network": "Playground",
+          "genesis": "model-pg-1",
+          "shard": "/playground",
+          "contract": "model:ride:needs",
+          "kind": "acknowledgment",
+          "actor": "Alice",
+          "message": "I acknowledge fulfillment.",
+          "referencedRecord": {
+            "genesis": "model-tn-1",
+            "shard": "/testnet",
+            "contract": "model:ride:offers",
+            "interactionId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001",
+            "operationId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/fulfillment"
+          }
+        },
+        "attempt": 1,
+        "deployId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/acknowledgment/attempt/1",
+        "blockId": "model-pg-1/block/model-pg-1|/playground|model:ride:needs|Alice|ride-001/acknowledgment/attempt/1"
+      },
+      "finality": {
+        "genesis": "model-pg-1",
+        "shard": "/playground",
+        "contract": "model:ride:needs",
+        "interactionId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001",
+        "operationId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/acknowledgment",
+        "deployId": "model-pg-1|/playground|model:ride:needs|Alice|ride-001/acknowledgment/attempt/1",
+        "blockId": "model-pg-1/block/model-pg-1|/playground|model:ride:needs|Alice|ride-001/acknowledgment/attempt/1",
+        "outcome": "model-finalized-success"
+      }
+    }
+  ]
+}
