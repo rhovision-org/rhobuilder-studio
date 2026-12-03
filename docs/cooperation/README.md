@@ -69,3 +69,17 @@ target/debug/rhobuilder --json design check --path /absolute/path/to/design.json
 Studio runs independently of the upstream checkout and CLI. The comparison uses the registry at the pinned upstream commit.
 
 Evidence was captured at Studio implementation commit `d0f8099993bf4d87d94f8aff72ae410b4d399ecd`. The full Node suite passed 35/35, including the 16 existing Studio tests. The browser check passed against the built artifact in Chromium 156. The pinned upstream CLI was built with `--locked` using rustc 1.99.1 on aarch64 Android. No live Rholo transaction was submitted.
+
+## Supplemental model checks and live readiness
+
+The independent finite-state oracle in `tests/cooperation-model.test.mjs` compares the actual reconciliation function against every one of the 4,096 combinations of absent, incomplete, executed and finalized records. It verifies that only the fully finalized inventory closes, that later records cannot bypass a missing or incomplete predecessor, that pending observations never authorize the next operation, and that reconciliation does not mutate owner inventories. A separate test checks first-receipt preservation for all six operations across retry and finalization.
+
+The standalone [Lean package](../../formal/lean/StudioRide/README.md) models owner-local receipt preservation and the finality gate. Its proof build and axiom audit run separately in Studio CI. Until that build succeeds and the upstream obligation and implementation correspondence are reviewed, the design's `ride-workflow` obligation remains **owed**. This is not a Rholang refinement or independent RhoBuilder runtime replay.
+
+For a public read-only preflight, run:
+
+```sh
+node scripts/cooperation/preflight.mjs
+```
+
+The [network identity pins](../../data/cooperation/live-networks.json) bind endpoints to the observed network IDs, shard IDs and genesis hashes. The probe checks the public status, genesis and finalized-height endpoints, refuses identity changes and missing or inconsistent heights, and never invokes a signer, faucet or deploy interface. [Captured observations](live-preflight.json) show distinct network and genesis identities and genesis bond counts of one and four respectively. Genesis bonds are not proof of current validator membership or equivalent finality guarantees. The evidence supports the public identity observation portion of G1 in Rholo #686; no signed deploy, authorization, cooperative closure or live recovery gate is closed. The read-only probe always reports `readyForLiveSubmission: false`; an authorized contract pair and funded participant identities are still required. A network reset requires independent re-verification of the pins.
