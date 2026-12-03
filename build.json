@@ -1,0 +1,59 @@
+{
+  "name": "rhobuilder-studio",
+  "version": "0.1.0",
+  "commit": "c0aaf788da9e17868c3a8969b00cead04c8f3d10",
+  "builtAt": "2026-12-03T09:24:54.684Z",
+  "entry": "index.html",
+  "files": [
+    {
+      "path": "data/booking.json",
+      "bytes": 3564,
+      "sha256": "4f4ee0e48ae24020ed7fd0ba7a137c49772a2bf586ee0948e38c298fcca6a19f"
+    },
+    {
+      "path": "data/faulty-booking.json",
+      "bytes": 6723,
+      "sha256": "221f9a08c4a63ad3d777b37304c76f302f39eb3df5942d7520619724ec613281"
+    },
+    {
+      "path": "data/primitives.json",
+      "bytes": 15866,
+      "sha256": "9f8fd52a12611df68d3c5eb71fa33fa26051a7a15649dfba3bfec2acecfeadb6"
+    },
+    {
+      "path": "data/safe-booking.json",
+      "bytes": 7892,
+      "sha256": "c0c0450cf1884a36184dcb05b8848042c25b2b5bedc1bd6e2939667d2fc54de3"
+    },
+    {
+      "path": "data/SOURCES.json",
+      "bytes": 943,
+      "sha256": "b54620467f46e64d7f8f3c7d8ea983359cf65e8e42a4ebc6deeb8cc9240b031b"
+    },
+    {
+      "path": "docs/demo.png",
+      "bytes": 644292,
+      "sha256": "57382a8589c592c7ead5fa628b3094bfc62f756f468c28a5cb5a65dec90e0fb5"
+    },
+    {
+      "path": "index.html",
+      "bytes": 9690,
+      "sha256": "738688c01397a23f9677f8f5dd46d0a8c766b55339a8e75611c90ba82d9bd353"
+    },
+    {
+      "path": "src/app.js",
+      "bytes": 27322,
+      "sha256": "1d4220b8c4ea28c42484686d53a8f64bcbae044a53ece6cb72c75dd6c230e21a"
+    },
+    {
+      "path": "src/simulation.js",
+      "bytes": 5597,
+      "sha256": "0e6c4dc465a5a0458f389fde419475590d04638fc83cce450bb2a9bfb60cf127"
+    },
+    {
+      "path": "styles.css",
+      "bytes": 23597,
+      "sha256": "eea8946ea8e0eb0643796bc3095f844de797b9330b1b1e404e68f06ca4607b17"
+    }
+  ]
+}
