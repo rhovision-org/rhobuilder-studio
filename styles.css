@@ -664,3 +664,13 @@ code {
   .mode-switch { align-self: stretch; }
   .mode-switch button { flex: 1; }
 }
+
+.ride { max-width: 860px; padding-bottom: 32px; }
+.ride .topbar { margin-bottom: 24px; }
+.ride-panel { padding: clamp(14px, 3vw, 26px); }
+.ride-panel h2 { margin-top: 0; }
+.ride-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ride ol { padding-inline-start: 1.5rem; }
+.ride li { margin-block: .5rem; }
+.ride pre { overflow: auto; max-height: 24rem; }
+.ride summary { cursor: pointer; }

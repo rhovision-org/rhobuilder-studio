@@ -1,0 +1,25 @@
+{
+  "normal": {
+    "steps": [
+      "need",
+      "offer",
+      "acceptance",
+      "confirmation",
+      "fulfillment",
+      "acknowledgment"
+    ],
+    "expected": "closed"
+  },
+  "lostReply": {
+    "dropAfter": "confirmation",
+    "stepsBeforeRestart": [
+      "need",
+      "offer",
+      "acceptance"
+    ],
+    "expectedOnRestart": "pending-finality",
+    "expectedAfterFinality": "fulfillment",
+    "expectedConfirmations": 1,
+    "expectedEnd": "closed"
+  }
+}
