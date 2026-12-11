@@ -1,0 +1,123 @@
+name: upstream-sync
+
+# Keeps Studio pinned to the latest rhobuilder without anyone babysitting it.
+# Daily (and on demand) it copies the files Studio consumes from
+# rhovision-org/rhobuilder, and if any changed it opens — or refreshes — a single
+# PR on the `upstream-sync/rhobuilder` branch with the build and test result.
+#
+# It only reads rhobuilder. It never pushes to, opens PRs on, or otherwise
+# modifies rhobuilder.
+#
+# Setup (once, by a Studio admin):
+#   Settings → Actions → General → "Allow GitHub Actions to create and approve
+#   pull requests". Optionally add a fine-grained token scoped to
+#   rhobuilder-studio only (contents + pull requests: write) as the secret
+#   UPSTREAM_SYNC_TOKEN: PRs opened with the default token do not trigger the
+#   `test` workflow, so this job runs the checks itself and reports them.
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "rhobuilder branch or commit to sync to"
+        required: false
+        default: main
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      BRANCH: upstream-sync/rhobuilder
+      UPSTREAM_REF: ${{ inputs.ref || 'main' }}
+      GH_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN || github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.UPSTREAM_SYNC_TOKEN || github.token }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Sync consumed files from rhobuilder
+        run: node scripts/upstream.mjs sync --ref "$UPSTREAM_REF" --summary-file "$RUNNER_TEMP/summary.md"
+
+      - name: Anything to propose?
+        id: diff
+        run: |
+          if git diff --quiet -- data; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Studio already matches rhobuilder $UPSTREAM_REF on every consumed file."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git diff --stat -- data
+          fi
+
+      - name: Build, test and alignment check against the new pin
+        id: checks
+        if: steps.diff.outputs.changed == 'true'
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          { npm run build && npm test && node scripts/upstream.mjs check --ref "$UPSTREAM_REF"; } 2>&1 | tee "$RUNNER_TEMP/checks.log"
+
+      - name: Open or refresh the sync PR
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          CHECKS: ${{ steps.checks.outcome }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          pin=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("data/SOURCES.json","utf8")).upstream.commit.slice(0,12))')
+          git switch -C "$BRANCH"
+          git add data
+          git commit -q -m "data: sync with rhobuilder@${pin}"
+          git push --force origin "$BRANCH"
+
+          body="$RUNNER_TEMP/body.md"
+          {
+            echo '## The 20% Lever'
+            echo 'Reuse the existing pin, provenance hashes, sync command and CI gates to update only consumed upstream files.'
+            echo
+            echo '## The 80% Deferred'
+            echo 'No upstream writes, new dependencies, schema changes, automatic merge or unrelated Studio changes.'
+            echo
+            echo '## Sync evidence'
+            cat "$RUNNER_TEMP/summary.md"
+            echo
+            if [ "$CHECKS" = "success" ]; then
+              echo "**Checks:** build, tests and the alignment gate pass against the new pin."
+            else
+              echo "**Checks: FAILED** against the new pin — Studio needs an adaptation before this can merge. Opened as a draft. Last lines:"
+              echo
+              echo '```'
+              tail -n 40 "$RUNNER_TEMP/checks.log"
+              echo '```'
+              echo
+              echo "Adapt Studio on this branch. If the fix needs a change in rhobuilder itself, open an issue there for Pat rather than a PR, and label this PR \`touches-rhobuilder\`."
+            fi
+            echo
+            echo "_Opened by the \`upstream-sync\` workflow. Merging it is what keeps the \`rhobuilder-alignment\` check green on other PRs._"
+          } > "$body"
+
+          repo="$GITHUB_REPOSITORY"
+          title="Sync with rhobuilder@${pin}"
+          draft=false; [ "$CHECKS" = "success" ] || draft=true
+          number=$(gh api "repos/$repo/pulls?state=open&head=${repo%%/*}:$BRANCH" --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh api -X PATCH "repos/$repo/pulls/$number" -f title="$title" -F body=@"$body" > /dev/null
+            echo "Refreshed PR #$number"
+          else
+            gh api -X POST "repos/$repo/pulls" -f title="$title" -f head="$BRANCH" -f base=main \
+              -F draft=$draft -F body=@"$body" --jq '"Opened PR #\(.number) \(.html_url)"'
+          fi

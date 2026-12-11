@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    # Also run daily, so drift from rhobuilder shows up on main even when
+    # nobody is pushing to Studio.
+    - cron: "41 6 * * *"
 
 permissions:
   contents: read
@@ -18,12 +22,25 @@ jobs:
           node-version: 24
       - name: Build static demo
         run: npm run build
-      - name: Test simulation and vendored data
+      - name: Test simulation, vendored data and the upstream tether
         run: npm test
       - name: Check static app syntax
         run: |
           node --check src/app.js
           node --check src/simulation.js
+          node --check scripts/upstream.mjs
+
+  rhobuilder-alignment:
+    # The same gate as the pre-push hook: vendored files are true copies of
+    # rhobuilder at the pin, and rhobuilder main has not since changed any of them.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check alignment with rhovision-org/rhobuilder
+        run: node scripts/upstream.mjs check
 
   formal-model:
     runs-on: ubuntu-latest

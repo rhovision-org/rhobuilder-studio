@@ -1,0 +1,55 @@
+name: rhobuilder-review
+
+# Pat (rhobuilder's lead) must approve any Studio change that might touch
+# rhobuilder. A PR needs his approval when either:
+#   - it carries the `touches-rhobuilder` label (depends on, proposes, or assumes
+#     a change in rhobuilder, or changes the format of a seam Studio consumes), or
+#   - it changes the tether itself (the sync script, these workflows, CODEOWNERS).
+# Routine upstream-sync PRs only copy Pat's own files and do not need him.
+#
+# Make this check (and `rhobuilder-alignment`) required in branch protection for
+# it to block merges.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review]
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  rhobuilder-owner-approval:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      OWNER: ${{ vars.RHOBUILDER_OWNER || 'PatrickMockridge' }}
+    steps:
+      - name: Require the rhobuilder owner's approval when needed
+        run: |
+          set -euo pipefail
+          label=$(gh api "repos/$REPO/issues/$PR/labels" --jq '[.[].name] | index("touches-rhobuilder") != null')
+          tether=$(gh api "repos/$REPO/pulls/$PR/files?per_page=100" --jq '[.[].filename
+            | select(. == "scripts/upstream.mjs"
+                  or . == ".github/CODEOWNERS"
+                  or . == ".githooks/pre-push"
+                  or . == ".github/workflows/upstream-sync.yml"
+                  or . == ".github/workflows/rhobuilder-review.yml")] | join(", ")')
+          if [ "$label" != "true" ] && [ -z "$tether" ]; then
+            echo "Not required: no touches-rhobuilder label and the tether is unchanged."
+            exit 0
+          fi
+          [ "$label" = "true" ] && echo "Labelled touches-rhobuilder."
+          [ -n "$tether" ] && echo "Changes the upstream tether: $tether"
+          state=$(gh api "repos/$REPO/pulls/$PR/reviews?per_page=100" --jq \
+            '[.[] | select(.user.login == $ENV.OWNER and (.state == "APPROVED" or .state == "CHANGES_REQUESTED" or .state == "DISMISSED"))] | last | .state // "NONE"')
+          if [ "$state" = "APPROVED" ]; then
+            echo "Approved by @$OWNER."
+            exit 0
+          fi
+          echo "::error::This PR might touch rhobuilder and needs an approving review from @$OWNER (current: $state)."
+          exit 1

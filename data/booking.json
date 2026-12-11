@@ -48,8 +48,19 @@
       "whyUnique": "Reputation-weighted panel selection is a coordination protocol; no registered primitive selects or weights a dispute panel.",
       "noRegisteredAlternative": ["rsure.claim"],
       "arms": ["selectPanel", "recordVerdict"],
+      "armSpecs": [
+        { "id": "selectPanel", "acceptance": ["panel-once"] },
+        {
+          "id": "recordVerdict",
+          "acceptance": ["panel-once"],
+          "refusalTest": "suite:refusal",
+          "idempotencyTest": "suite:idempotency"
+        }
+      ],
       "leanStatus": "proved-model",
       "lean": "voteOnce",
+      "leanPredicates": ["CanVote", "Conserved"],
+      "leanModule": "Dispute",
       "invariants": ["a panelist votes once per dispute", "the panel cannot include the provider"]
     }
   ],
@@ -109,13 +120,17 @@
       "id": "book-and-settle",
       "given": "a published listing and a funded guest",
       "when": "the guest books and the provider confirms",
-      "then": "the slot is held once and the settlement conserves the rent"
+      "then": "the slot is held once and the settlement conserves the rent",
+      "components": ["payments", "booking"],
+      "tests": ["suite:booking", "suite:conservation"]
     },
     {
       "id": "panel-once",
       "given": "an open dispute",
       "when": "a panelist votes twice",
-      "then": "the second vote is refused"
+      "then": "the second vote is refused",
+      "arms": ["panel-selection.recordVerdict"],
+      "tests": ["suite:refusal", "suite:idempotency"]
     }
   ]
 }
