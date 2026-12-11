@@ -1,0 +1,251 @@
+{
+  "schema": "rhobuilder.design/v1",
+  "workMode": "vibe",
+  "demo": true,
+  "app": {
+    "name": "Cooperative ride",
+    "slug": "cooperative-ride",
+    "summary": "Alice and Bob reconstruct a ride from two model receipt owners.",
+    "networks": [
+      "playground",
+      "testnet"
+    ]
+  },
+  "uniqueValue": "Recover the linked ride workflow after a lost commitment reply using independent owner receipts.",
+  "actors": [
+    {
+      "id": "Alice",
+      "capabilities": [
+        "need",
+        "acceptance",
+        "acknowledgment"
+      ]
+    },
+    {
+      "id": "Bob",
+      "capabilities": [
+        "offer",
+        "confirmation",
+        "fulfillment"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "playground",
+      "owner": "Playground",
+      "stateCell": "receipts",
+      "lifecycle": [
+        "executed",
+        "model-finalized"
+      ]
+    },
+    {
+      "id": "testnet",
+      "owner": "Testnet",
+      "stateCell": "receipts",
+      "lifecycle": [
+        "executed",
+        "model-finalized"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "id": "ride-workflow",
+      "tag": "new",
+      "kind": "custom",
+      "whyUnique": "The application orders six participant-specific records across two owners and reconstructs their joint outcome.",
+      "noRegisteredAlternative": [
+        "rshare.booking"
+      ],
+      "arms": [
+        "need",
+        "offer",
+        "acceptance",
+        "confirmation",
+        "fulfillment",
+        "acknowledgment"
+      ],
+      "leanStatus": "owed",
+      "invariants": [
+        "A logical operation retains its first receipt.",
+        "Closure requires six linked records with matching model finality."
+      ]
+    }
+  ],
+  "graph": {
+    "vertices": [
+      {
+        "id": "need",
+        "owner": "Playground",
+        "kind": "record"
+      },
+      {
+        "id": "offer",
+        "owner": "Testnet",
+        "kind": "record"
+      },
+      {
+        "id": "acceptance",
+        "owner": "Playground",
+        "kind": "record"
+      },
+      {
+        "id": "confirmation",
+        "owner": "Playground",
+        "kind": "record"
+      },
+      {
+        "id": "fulfillment",
+        "owner": "Testnet",
+        "kind": "record"
+      },
+      {
+        "id": "acknowledgment",
+        "owner": "Playground",
+        "kind": "record"
+      }
+    ],
+    "edges": [
+      {
+        "id": "offer-references-need",
+        "from": "offer",
+        "to": "need",
+        "kind": "data",
+        "verb": "references"
+      },
+      {
+        "id": "acceptance-references-offer",
+        "from": "acceptance",
+        "to": "offer",
+        "kind": "data",
+        "verb": "references"
+      },
+      {
+        "id": "confirmation-references-acceptance",
+        "from": "confirmation",
+        "to": "acceptance",
+        "kind": "data",
+        "verb": "references"
+      },
+      {
+        "id": "fulfillment-references-confirmation",
+        "from": "fulfillment",
+        "to": "confirmation",
+        "kind": "data",
+        "verb": "references"
+      },
+      {
+        "id": "acknowledgment-references-fulfillment",
+        "from": "acknowledgment",
+        "to": "fulfillment",
+        "kind": "data",
+        "verb": "references"
+      }
+    ]
+  },
+  "concurrency": [
+    {
+      "risk": "Confirmation reply lost after recording",
+      "mechanism": "Inspect both owners and reuse the receipt for the stable operation ID."
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "linked-ride",
+      "given": "Alice needs a ride and both model owners are available",
+      "when": "Alice and Bob record the six ride operations",
+      "then": "Each model-finalized record identifies its actor, owner and predecessor back to the need.",
+      "components": [
+        "ride-workflow"
+      ],
+      "arms": [
+        "ride-workflow.need",
+        "ride-workflow.offer",
+        "ride-workflow.acceptance",
+        "ride-workflow.confirmation",
+        "ride-workflow.fulfillment",
+        "ride-workflow.acknowledgment"
+      ],
+      "tests": [
+        "tests/cooperation.test.mjs"
+      ]
+    },
+    {
+      "id": "resume",
+      "given": "Bob's receipt survives a lost reply",
+      "when": "a fresh client reads both owners",
+      "then": "only model-finalized confirmation permits fulfillment",
+      "components": [
+        "ride-workflow"
+      ],
+      "arms": [
+        "ride-workflow.confirmation"
+      ],
+      "tests": [
+        "tests/cooperation.test.mjs"
+      ]
+    }
+  ],
+  "studio": {
+    "mode": "model trace",
+    "nonce": "ride-001",
+    "networks": {
+      "Playground": {
+        "genesis": "model-pg-1",
+        "shard": "/playground",
+        "contract": "model:ride:needs"
+      },
+      "Testnet": {
+        "genesis": "model-tn-1",
+        "shard": "/testnet",
+        "contract": "model:ride:offers"
+      }
+    },
+    "steps": [
+      {
+        "kind": "need",
+        "actor": "Alice",
+        "network": "Playground",
+        "message": "I need a ride."
+      },
+      {
+        "kind": "offer",
+        "actor": "Bob",
+        "network": "Testnet",
+        "message": "I can provide the ride."
+      },
+      {
+        "kind": "acceptance",
+        "actor": "Alice",
+        "network": "Playground",
+        "message": "I accept this offer."
+      },
+      {
+        "kind": "confirmation",
+        "actor": "Bob",
+        "network": "Playground",
+        "message": "I confirm the commitment."
+      },
+      {
+        "kind": "fulfillment",
+        "actor": "Bob",
+        "network": "Testnet",
+        "message": "I provided the ride."
+      },
+      {
+        "kind": "acknowledgment",
+        "actor": "Alice",
+        "network": "Playground",
+        "message": "I acknowledge fulfillment."
+      }
+    ]
+  },
+  "conservation": [
+    {
+      "path": "need through acknowledgment",
+      "assertion": "All six model operations record statements only. No arm transfers tokens or changes a balance."
+    }
+  ]
+}
