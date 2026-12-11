@@ -27,6 +27,21 @@ Read it before changing anything.
 5. Keep the "Model trace only — not Rholo execution evidence" boundary. Studio never claims
    execution, proof or deployment.
 
+## Pareto efficiency (#393)
+
+Before proposing architecture, editing code or opening a PR, record a Pareto Efficiency Check:
+
+- **The 20% Lever:** identify the existing primitive reused and the concrete acceptance criterion or user outcome it delivers.
+- **The 80% Deferred:** identify speculative complexity intentionally excluded from this change.
+- Keep changes single-purpose and testable. If more than three files are changed, or a schema or dependency is added, explain why the existing primitives cannot deliver the required result. The percentage is a prioritization heuristic, not a measured benefit unless evidence is provided.
+- Prose off-chain; hashes on-chain. Do not put mutable prose, large JSON or high-frequency room chatter on Rholo where an off-chain document plus SHA-256/CID suffices.
+- Preserve security, compatibility, provenance and acceptance tests. Never trade correctness for a smaller diff. Report unverified claims as unverified.
+- Complete both Pareto sections in every PR. Reviewers assess the substance; CI checks the presence of meaningful entries, not the truth of the claims.
+
+### Studio repository boundary
+
+Read [README.md](README.md) first. Reuse pinned RhoBuilder primitives, design JSON, dependency edges and existing templates. Keep the visual surface separate from the core builder; preserve the distinction between model traces and actual Rholo execution evidence. Do not add a renderer ABI, new core crates or a publication backend to satisfy a visual requirement.
+
 ## First run in a clone
 
 ```sh

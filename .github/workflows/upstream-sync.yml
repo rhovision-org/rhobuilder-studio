@@ -86,6 +86,13 @@ jobs:
 
           body="$RUNNER_TEMP/body.md"
           {
+            echo '## The 20% Lever'
+            echo 'Reuse the existing pin, provenance hashes, sync command and CI gates to update only consumed upstream files.'
+            echo
+            echo '## The 80% Deferred'
+            echo 'No upstream writes, new dependencies, schema changes, automatic merge or unrelated Studio changes.'
+            echo
+            echo '## Sync evidence'
             cat "$RUNNER_TEMP/summary.md"
             echo
             if [ "$CHECKS" = "success" ]; then
