@@ -1,0 +1,85 @@
+name: pr-preview
+
+# Every PR from this repository gets a live preview of the built Studio at
+#   https://<owner>.github.io/<repo>/pr-<number>/
+# refreshed on each push and removed when the PR closes, so a reviewer can try
+# the interface in a browser with nothing installed. A comment on the PR carries
+# the link. PRs from forks are skipped: their token cannot publish.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      PR: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      CLOSED: ${{ github.event.action == 'closed' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The publish script runs from the base branch, never from the PR.
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: github.event.action != 'closed'
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        if: github.event.action != 'closed'
+        with:
+          node-version: 24
+      - name: Build the PR (no token in this step)
+        if: github.event.action != 'closed'
+        working-directory: pr
+        run: npm run build
+
+      - name: Publish or remove the preview
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ ! -x base/scripts/pages-publish.sh ]; then
+            echo "::notice::The base branch has no scripts/pages-publish.sh yet; previews start once it is merged."
+            exit 0
+          fi
+          if [ "$CLOSED" = "true" ]; then
+            base/scripts/pages-publish.sh "pr-$PR" --remove
+          else
+            base/scripts/pages-publish.sh "pr-$PR" pr/dist
+          fi
+
+      - name: Comment the preview link
+        if: github.event.action != 'closed' && hashFiles('base/scripts/pages-publish.sh') != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          owner="${GITHUB_REPOSITORY%%/*}"; repo="${GITHUB_REPOSITORY#*/}"
+          url="https://${owner,,}.github.io/${repo}/pr-${PR}/"
+          body="<!-- pr-preview -->
+          **Preview:** ${url}
+
+          Built from \`${HEAD_SHA:0:7}\`; updates on every push (allow a minute or two for Pages, then hard-refresh). Removed when the PR closes."
+          body="$(printf '%s\n' "$body" | sed 's/^          //')"
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" \
+            --jq '[.[] | select(.body | startswith("<!-- pr-preview -->"))][0].id // empty')
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" > /dev/null
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" > /dev/null
+          fi
+          echo "$url"

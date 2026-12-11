@@ -78,6 +78,13 @@ Open **Ride commitment recovery** from the Studio header to follow six linked re
 
 [Walkthrough, commands, evidence and compatibility matrix](docs/cooperation/README.md)
 
+## Trying a pull request
+
+Every PR opened from a branch of this repository gets a live preview at
+`https://rhovision-org.github.io/rhobuilder-studio/pr-<number>/`. A comment on the PR carries the
+link, it refreshes on each push, and it is removed when the PR closes. Nothing needs to be installed
+to review the interface: open the link. (PRs from forks are not previewed.)
+
 ## Feedback
 
 The live interface has **Add an issue** in the header and footer. The link opens a new
@@ -187,6 +194,7 @@ data/SOURCES.json           provenance and hashes
 tests/                      data, simulation and upstream-tether tests
 scripts/build.mjs           static artifact builder and build manifest
 scripts/upstream.mjs        rhobuilder pin: status, alignment check, sync
+scripts/pages-publish.sh    publishes the demo and PR previews to gh-pages
 docs/demo.png               demo screenshot
 dist/                       generated deployment artifact (gitignored)
 ```

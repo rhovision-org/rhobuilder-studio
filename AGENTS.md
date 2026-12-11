@@ -26,6 +26,11 @@ Read it before changing anything.
    approval.
 5. Keep the "Model trace only — not Rholo execution evidence" boundary. Studio never claims
    execution, proof or deployment.
+6. Open every PR from a branch of this repository, never a fork, so it gets a live preview at
+   `https://rhovision-org.github.io/rhobuilder-studio/pr-<number>/`. Put that link in your report
+   once the preview comment appears. If the PR changes the interface (`index.html`,
+   `cooperation.html`, `styles.css`, `src/`), request a review from `@peteratomic` and don't call it
+   done until he has tried the preview.
 
 ## Pareto efficiency (#393)
 
