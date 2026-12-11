@@ -24,3 +24,18 @@ jobs:
         run: |
           node --check src/app.js
           node --check src/simulation.js
+
+  formal-model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: formal/lean/StudioRide
+      - name: Audit shallow theorem axioms
+        working-directory: formal/lean/StudioRide
+        run: |
+          set -o pipefail
+          if grep -En '\b(sorry|admit|axiom|native_decide)\b' StudioRide.lean; then exit 1; fi
+          lake env lean StudioRide.lean | tee "$RUNNER_TEMP/studio-ride-axioms.txt"
+          if grep -F 'sorryAx' "$RUNNER_TEMP/studio-ride-axioms.txt"; then exit 1; fi

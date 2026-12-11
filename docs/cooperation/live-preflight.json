@@ -1,0 +1,36 @@
+{
+  "schema": "studio.live-preflight/v1",
+  "mode": "public read-only observation",
+  "observedAt": "2026-12-03T14:37:24.219Z",
+  "distinctIdentities": true,
+  "observations": {
+    "Testnet": {
+      "endpoint": "https://testnet.rhobot.net",
+      "networkId": "testnet-133b1d307b175012",
+      "shardId": "/testnet",
+      "genesisBlockHash": "133b1d307b1750129cf0cfb69c4c8f950da21c4e8db2a6a076464d0ccfd98d44",
+      "nodeVersion": "rholo node 0.1.0 (0a1e02362a7c34e474e068ffd47469c8d4be707a)",
+      "latestHeight": 1418,
+      "finalizedHeight": 1414,
+      "acceptsDeploys": true,
+      "degraded": "normal",
+      "genesisBondCount": 4
+    },
+    "Playground": {
+      "endpoint": "https://playground.rhobot.net",
+      "networkId": "playground",
+      "shardId": "/playground",
+      "genesisBlockHash": "edd277849ea96848f983d854fa8eb92d942fda2e6b9d4937d4827da423a9f8d9",
+      "nodeVersion": "rholo node 0.1.0 (a5259969a7c5673ccdfc5dad97981d0a3607fcf0)",
+      "latestHeight": 7969,
+      "finalizedHeight": 7965,
+      "acceptsDeploys": true,
+      "degraded": "normal",
+      "genesisBondCount": 1
+    }
+  },
+  "failures": {},
+  "signedDeploys": "NOT OBSERVED",
+  "liveCooperativeClosure": "NOT OBSERVED",
+  "readyForLiveSubmission": false
+}
