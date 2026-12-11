@@ -72,6 +72,12 @@ npm run upstream:status    # how far rhobuilder has moved since our pin
 npm run check              # alignment + build + tests; run before every push
 ```
 
+## Alice and Bob’s ride
+
+Open **Ride commitment recovery** from the Studio header to follow six linked records across the Playground and Testnet model owners. Drop Bob’s confirmation reply, reload the page, and inspect the original receipt before recording fulfillment. The browser uses IndexedDB. A separate loopback test exercises process loss, disk persistence and concurrent retries with two HTTP owners.
+
+[Walkthrough, commands, evidence and compatibility matrix](docs/cooperation/README.md)
+
 ## Feedback
 
 The live interface has **Add an issue** in the header and footer. The link opens a new
