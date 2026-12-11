@@ -91,3 +91,16 @@ test("the demo interface includes a direct feedback issue link", () => {
   assert.match(html, /rhobuilder-studio\/issues\/new/);
   assert.match(html, /id="footer-add-issue"/);
 });
+
+test("Studio hands off to the RhoBuilder gateway instead of signing in itself", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  // The gateway host documented in rhobuilder deploy/rev-gateway/README.md.
+  for (const id of ["open-in-rhobuilder", "footer-open-in-rhobuilder"]) {
+    assert.match(html, new RegExp(`id="${id}"[^>]*href="https://build\\.rholo\\.org/"|href="https://build\\.rholo\\.org/"[^>]*id="${id}"`, "s"));
+  }
+  // Studio stays wallet-free: no key, signing or wallet code in the page or app.
+  const app = readFileSync(new URL("../src/app.js", import.meta.url), "utf8");
+  for (const text of [html, app]) {
+    assert.doesNotMatch(text, /eth_requestAccounts|privateKey|secp256k1|signMessage/);
+  }
+});
