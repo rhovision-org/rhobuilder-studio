@@ -15,7 +15,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = path.join(ROOT, "dist");
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
 
-const COPY = ["index.html", "styles.css", "src", "data", "docs/demo.png"];
+const COPY = ["index.html", "cooperation.html", "styles.css", "src", "data", "docs/demo.png"];
 const required = [
   "data/primitives.json",
   "data/booking.json",

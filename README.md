@@ -59,6 +59,12 @@ the repository root.
 5. Use the palette to inspect pinned primitive metadata and network roots.
 6. Export the current design as `rhobuilder.design/v1` JSON.
 
+## Alice and Bob’s ride
+
+Open **Ride commitment recovery** from the Studio header to follow six linked records across the Playground and Testnet model owners. Drop Bob’s confirmation reply, reload the page, and inspect the original receipt before recording fulfillment. The browser uses IndexedDB. A separate loopback test exercises process loss, disk persistence and concurrent retries with two HTTP owners.
+
+[Walkthrough, commands, evidence and compatibility matrix](docs/cooperation/README.md)
+
 ## Feedback
 
 The live interface has **Add an issue** in the header and footer. The link opens a new
