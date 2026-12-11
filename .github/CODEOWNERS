@@ -1,6 +1,12 @@
 # Default owner.
 * @jimscarver
 
+# The UI: Peter (UI) and Jim; either can approve.
+/index.html     @jimscarver @peteratomic
+/styles.css     @jimscarver @peteratomic
+/src/app.js     @jimscarver @peteratomic
+/docs/demo.png  @jimscarver @peteratomic
+
 # The tether to rhobuilder. Pat (rhobuilder's lead) is requested on any change
 # to how Studio pins, syncs or checks against rhobuilder; the rhobuilder-review
 # workflow requires his approval for these paths and for any PR labelled
