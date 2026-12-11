@@ -1,0 +1,94 @@
+{
+  "name": "rhobuilder-studio",
+  "version": "0.1.0",
+  "commit": "cfff3d28e656980af877179f2027a66eefd8f38b",
+  "builtAt": "2026-12-11T13:32:13.688Z",
+  "entry": "index.html",
+  "files": [
+    {
+      "path": "cooperation.html",
+      "bytes": 1910,
+      "sha256": "59d1116cbe9de9ebdc6d098c8ef694a3d7b74de0b2bebfe370d46c1783a56be3"
+    },
+    {
+      "path": "data/booking.json",
+      "bytes": 3564,
+      "sha256": "4f4ee0e48ae24020ed7fd0ba7a137c49772a2bf586ee0948e38c298fcca6a19f"
+    },
+    {
+      "path": "data/cooperation/design.json",
+      "bytes": 5933,
+      "sha256": "97c64507918cc7a41001914f539c40a4798b2cfae5f3a175f2ed211df4c21f54"
+    },
+    {
+      "path": "data/cooperation/expected-trace.json",
+      "bytes": 1448,
+      "sha256": "38d3cc436c4dc36dcd9705b2a414c923c8202709d1f7d19098720c61d6a264d3"
+    },
+    {
+      "path": "data/cooperation/live-networks.json",
+      "bytes": 456,
+      "sha256": "c3b5e0de35c98b2ff6708b802119c3ae7c58b7d415eab0442542e75c33a3c6df"
+    },
+    {
+      "path": "data/cooperation/replays.json",
+      "bytes": 471,
+      "sha256": "915505ff3276e9b1fb5e7bf3b01e6fee113c8ccd338254aa28a76ceecbefa651"
+    },
+    {
+      "path": "data/faulty-booking.json",
+      "bytes": 6723,
+      "sha256": "221f9a08c4a63ad3d777b37304c76f302f39eb3df5942d7520619724ec613281"
+    },
+    {
+      "path": "data/primitives.json",
+      "bytes": 15866,
+      "sha256": "9f8fd52a12611df68d3c5eb71fa33fa26051a7a15649dfba3bfec2acecfeadb6"
+    },
+    {
+      "path": "data/safe-booking.json",
+      "bytes": 7892,
+      "sha256": "c0c0450cf1884a36184dcb05b8848042c25b2b5bedc1bd6e2939667d2fc54de3"
+    },
+    {
+      "path": "data/SOURCES.json",
+      "bytes": 943,
+      "sha256": "b54620467f46e64d7f8f3c7d8ea983359cf65e8e42a4ebc6deeb8cc9240b031b"
+    },
+    {
+      "path": "docs/demo.png",
+      "bytes": 644292,
+      "sha256": "57382a8589c592c7ead5fa628b3094bfc62f756f468c28a5cb5a65dec90e0fb5"
+    },
+    {
+      "path": "index.html",
+      "bytes": 10176,
+      "sha256": "319da8ddfcfb76943757c0f4388aa41270ad6cce9d8b0a82c8028cce890f2df0"
+    },
+    {
+      "path": "src/app.js",
+      "bytes": 27322,
+      "sha256": "1d4220b8c4ea28c42484686d53a8f64bcbae044a53ece6cb72c75dd6c230e21a"
+    },
+    {
+      "path": "src/cooperation-app.js",
+      "bytes": 5146,
+      "sha256": "f95066f13cd5d44ad8b0c799c676c354f28fb0d019f661ae989df8dc95f0d4a9"
+    },
+    {
+      "path": "src/cooperation.js",
+      "bytes": 6484,
+      "sha256": "adfa9f7360d2412212c28f1006292864b24c576e7e739514c8375dc3534a81c3"
+    },
+    {
+      "path": "src/simulation.js",
+      "bytes": 5597,
+      "sha256": "0e6c4dc465a5a0458f389fde419475590d04638fc83cce450bb2a9bfb60cf127"
+    },
+    {
+      "path": "styles.css",
+      "bytes": 24013,
+      "sha256": "db27ec72ff04734f0f2d16d0740933e83fe4231348036fc9699566e300555a02"
+    }
+  ]
+}

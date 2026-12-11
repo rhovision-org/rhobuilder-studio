@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="RhoBuilder Studio Demo v0.1: typed dependency graph, offline race simulation and owner-mediated repair.">
+  <title>RhoBuilder Studio — Demo v0.1</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b1020'/%3E%3Cpath d='M18 46V20h14c7 0 11 4 11 10s-4 9-9 9l10 7h-8l-9-7h-2v7zm7-13h6c3 0 5-1 5-4s-2-4-5-4h-6z' fill='%237c9cff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="RhoBuilder Studio home">
+        <span class="brand-mark">ρ</span>
+        <span class="brand-copy">
+          <strong>RhoBuilder Studio</strong>
+          <small>visual dependency &amp; race workbench</small>
+        </span>
+      </a>
+      <div class="top-meta">
+        <span class="status-pill"><span class="status-dot"></span> Offline model</span>
+        <span class="pill">No wallet</span>
+        <span class="pill">No chain writes</span>
+        <a class="button small issue-link" id="add-issue" target="_blank" rel="noopener"
+          href="https://github.com/rhovision-org/rhobuilder-studio/issues/new?title=Demo%201%20feedback">Add an issue</a>
+        <a class="button small" id="open-in-rhobuilder" target="_blank" rel="noopener"
+          href="https://build.rholo.org/"
+          title="Sign in with REV on the RhoBuilder gateway (rhovision-org/rhobuilder). Studio itself stays wallet-free.">Open in RhoBuilder</a>
+        <a class="text-link" href="./cooperation.html">Ride commitment recovery</a>
+        <a class="text-link" href="https://github.com/rhovision-org/rhobuilder/issues/19">Issue #19</a>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">DEMO v0.1 · BOOKING WITNESS</p>
+          <h1>See the race.<br><span>Apply the safe pattern.</span></h1>
+          <p class="lede">
+            A wallet-free studio for typed dependencies and concurrency. Load the real
+            <code>rhobuilder</code> booking fixture, step two guests through a stale
+            check-then-act, then repair it with the owner-mediated
+            <code>rshare.booking</code> pattern.
+          </p>
+        </div>
+        <div class="hero-actions">
+          <button class="button primary" id="apply-safe" type="button">Apply safe pattern</button>
+          <button class="button ghost" id="export-design" type="button">Export design</button>
+        </div>
+      </section>
+
+      <div class="workspace">
+        <aside class="panel palette" aria-labelledby="palette-title">
+          <div class="panel-head">
+            <div>
+              <p class="kicker">UPSTREAM SEAM</p>
+              <h2 id="palette-title">Component palette</h2>
+            </div>
+            <span class="count" id="palette-count">—</span>
+          </div>
+          <label class="search">
+            <span class="sr-only">Search primitives</span>
+            <input id="palette-search" type="search" placeholder="Search primitives…" autocomplete="off">
+          </label>
+          <div class="owner-filters" id="owner-filters" aria-label="Filter by owner"></div>
+          <div class="palette-list" id="palette-list" role="list"></div>
+          <p class="panel-note">Vendored from <code>registry/primitives.json</code> at upstream
+            commit <code id="upstream-commit">—</code>.</p>
+        </aside>
+
+        <section class="panel canvas-panel" aria-labelledby="design-title">
+          <div class="panel-head canvas-head">
+            <div>
+              <p class="kicker">CANONICAL GRAPH</p>
+              <h2 id="design-title">Loading design…</h2>
+              <p class="caption" id="design-caption"></p>
+            </div>
+            <div class="mode-switch" role="group" aria-label="Booking model">
+              <button type="button" data-design="faulty" class="active">Faulty</button>
+              <button type="button" data-design="safe">Owner-mediated</button>
+            </div>
+          </div>
+
+          <div class="canvas-wrap">
+            <svg id="graph" viewBox="0 0 1050 540" role="img" aria-label="Typed dependency graph"></svg>
+            <div class="canvas-empty" id="canvas-empty" hidden>Graph unavailable.</div>
+            <div class="canvas-toast" id="canvas-toast" hidden></div>
+            <div class="canvas-stamp">model view · not execution evidence</div>
+          </div>
+
+          <div class="canvas-footer">
+            <div class="legend" id="edge-legend" aria-label="Edge filters"></div>
+            <p class="canvas-hint">Click a node to inspect its role. Edge filters are local to this view.</p>
+          </div>
+        </section>
+
+        <aside class="panel inspector" aria-labelledby="inspector-title">
+          <div class="panel-head">
+            <div>
+              <p class="kicker">ASSURANCE</p>
+              <h2 id="inspector-title">Race &amp; invariants</h2>
+            </div>
+            <span class="count" id="race-count">—</span>
+          </div>
+          <div class="race-list" id="race-list"></div>
+          <div class="invariants" id="invariants"></div>
+          <div class="primitive-detail" id="primitive-detail">
+            <h3>Selected primitive</h3>
+            <p class="muted">Choose a component in the palette to inspect its pinned metadata.</p>
+          </div>
+          <div class="gate-list" aria-label="Demo gate alignment">
+            <h3>Demo gates</h3>
+            <div class="gate-chips">
+              <span class="gate pass" title="Wallet-free design: no keys or chain access">A01</span>
+              <span class="gate pass" title="Reuse fidelity: rshare.booking loaded from primitives.json">A06</span>
+              <span class="gate pass" title="Races visible in the graph and inspector">A08</span>
+              <span class="gate pass" title="Intentional contention is distinguished from a defect">A09</span>
+              <span class="gate pass" title="Faulty check-then-act produces a negative witness">A10</span>
+              <span class="gate pass" title="Every trace is labelled as model-only">A11</span>
+            </div>
+            <p class="panel-note">Deferred: Rholang lowering, independent review attestations,
+              Rholo publication and recovery.</p>
+          </div>
+        </aside>
+      </div>
+
+      <section class="panel simulator" aria-labelledby="simulator-title">
+        <div class="panel-head simulator-head">
+          <div>
+            <p class="kicker">OFFLINE SIMULATOR</p>
+            <h2 id="simulator-title">Concurrent roles</h2>
+            <p class="caption" id="schedule-copy">—</p>
+          </div>
+          <div class="controls">
+            <button class="button small" id="step" type="button">Step</button>
+            <button class="button small primary" id="run" type="button">Run</button>
+            <button class="button small ghost" id="alternate" type="button">Alternate schedule</button>
+            <button class="button small ghost" id="reset" type="button">Reset</button>
+          </div>
+        </div>
+
+        <div class="role-grid">
+          <article class="role-card" id="role-A">
+            <div class="role-top"><span class="role-avatar">A</span><div><h3>Guest A</h3><p>wants slot-42</p></div><span class="role-status" id="role-A-status">idle</span></div>
+            <p class="role-detail" id="role-A-detail">No read yet.</p>
+          </article>
+          <article class="role-card" id="role-B">
+            <div class="role-top"><span class="role-avatar">B</span><div><h3>Guest B</h3><p>wants slot-42</p></div><span class="role-status" id="role-B-status">idle</span></div>
+            <p class="role-detail" id="role-B-detail">No read yet.</p>
+          </article>
+          <article class="role-card" id="role-provider">
+            <div class="role-top"><span class="role-avatar owner">P</span><div><h3>Provider</h3><p>owns the slot</p></div><span class="role-status" id="role-provider-status">idle</span></div>
+            <p class="role-detail" id="role-provider-detail">Waiting for requests.</p>
+          </article>
+          <article class="role-card state-card">
+            <div class="role-top"><span class="role-avatar state">Σ</span><div><h3>Model state</h3><p id="state-mode">—</p></div><span class="role-status" id="outcome-status">running</span></div>
+            <dl class="state-grid">
+              <div><dt>Capacity</dt><dd id="state-capacity">1</dd></div>
+              <div><dt>Booked</dt><dd id="state-booked">—</dd></div>
+              <div><dt>Winner</dt><dd id="state-winner">—</dd></div>
+              <div><dt>Step</dt><dd id="state-step">0 / 4</dd></div>
+            </dl>
+          </article>
+        </div>
+
+        <div class="trace-panel">
+          <div class="trace-head">
+            <h3>Trace</h3>
+            <span id="trace-count">0 / 4</span>
+          </div>
+          <div class="honesty-banner">Model trace only — not Rholo execution evidence.</div>
+          <ol class="trace" id="trace">
+            <li class="trace-empty">Step the model to produce a trace.</li>
+          </ol>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Demo v0.1 · offline, deterministic, no keys</span>
+      <span class="footer-links">
+        <a href="https://github.com/rhovision-org/rhobuilder">upstream rhobuilder</a>
+        <a id="footer-open-in-rhobuilder" href="https://build.rholo.org/" target="_blank" rel="noopener">open in RhoBuilder</a>
+        <a href="https://github.com/rhovision-org/rhobuilder/issues/19">issue #19</a>
+        <a id="footer-add-issue" href="https://github.com/rhovision-org/rhobuilder-studio/issues/new?title=Demo%201%20feedback">add an issue</a>
+      </span>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
