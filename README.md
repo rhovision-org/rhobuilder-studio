@@ -59,6 +59,19 @@ the repository root.
 5. Use the palette to inspect pinned primitive metadata and network roots.
 6. Export the current design as `rhobuilder.design/v1` JSON.
 
+## Staying in step with rhobuilder
+
+Studio is pinned to [rhovision-org/rhobuilder](https://github.com/rhovision-org/rhobuilder) and kept
+there automatically: a daily workflow opens a sync PR when rhobuilder changes a file Studio
+consumes, and a pre-push hook plus CI refuse anything out of step. The commands and rules
+(including when Pat's review is required) are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+```sh
+npm run preview            # build, test, serve http://localhost:8080/
+npm run upstream:status    # how far rhobuilder has moved since our pin
+npm run check              # alignment + build + tests; run before every push
+```
+
 ## Feedback
 
 The live interface has **Add an issue** in the header and footer. The link opens a new
@@ -165,8 +178,9 @@ data/booking.json           vendored upstream booking fixture
 data/faulty-booking.json    faulty check-then-act witness
 data/safe-booking.json      owner-mediated repair
 data/SOURCES.json           provenance and hashes
-tests/                      data and simulation tests
+tests/                      data, simulation and upstream-tether tests
 scripts/build.mjs           static artifact builder and build manifest
+scripts/upstream.mjs        rhobuilder pin: status, alignment check, sync
 docs/demo.png               demo screenshot
 dist/                       generated deployment artifact (gitignored)
 ```

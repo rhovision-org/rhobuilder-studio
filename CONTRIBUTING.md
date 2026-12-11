@@ -1,0 +1,85 @@
+# Contributing to RhoBuilder Studio
+
+Studio is an exploratory front-end **tethered to
+[rhovision-org/rhobuilder](https://github.com/rhovision-org/rhobuilder)**. rhobuilder (led by Pat)
+is the foundation; Studio follows it and never leads it. These rules apply to everyone — people,
+Claude Code (cloud or CLI), DeepSeek CLI or any other agent.
+
+## The rules
+
+1. **Never modify rhobuilder from here.** No commits, branches, PRs or pushes to
+   `rhovision-org/rhobuilder` as part of Studio work. If Studio needs something from rhobuilder,
+   open an *issue* there describing the need with a concrete test, and let Pat decide.
+2. **Vendored files change only through the sync.** `data/primitives.json` and `data/booking.json`
+   are byte-for-byte copies of rhobuilder, recorded with their SHA-256 and the upstream commit in
+   `data/SOURCES.json`. Never hand-edit them; run `npm run upstream:sync`. (Hand edits fail
+   `npm run check`.)
+3. **Be aligned before you push.** `npm run check` must pass before any push: it confirms Studio
+   matches rhobuilder `main` on every file Studio consumes, then builds and tests. The pre-push hook
+   runs it for you; CI runs it again on every PR.
+4. **Pat is involved in anything that might touch rhobuilder.** Label the PR
+   **`touches-rhobuilder`** if it depends on, assumes or proposes a change in rhobuilder, or
+   changes the shape of a seam Studio consumes (registry, `rhobuilder.design/v1`, CLI output).
+   That label — and any change to the tether itself (`scripts/upstream.mjs`, `.githooks/`,
+   the sync/review workflows, `CODEOWNERS`) — makes the `rhobuilder-review` check require Pat's
+   approval. Routine sync PRs don't need him: they only copy his files.
+5. **Model, not evidence.** Keep the "Model trace only — not Rholo execution evidence" boundary;
+   Studio never claims execution, proof or deployment.
+
+## Setup (once per clone)
+
+```sh
+npm run hooks:install      # installs .githooks/pre-push (npm install does this too)
+```
+
+Claude Code sessions (cloud and CLI) install the hook automatically at session start via
+`.claude/settings.json`. DeepSeek CLI and other tools: run the command above once.
+
+## Day-to-day (Peter's loop)
+
+```sh
+npm run preview            # shows upstream status, builds, tests, serves http://localhost:8080/
+```
+
+Edit, refresh, repeat. When it looks right:
+
+```sh
+npm run check              # alignment + build + tests (the same gate as pre-push and CI)
+git push
+```
+
+## Trying a rhobuilder update before it lands
+
+```sh
+npm run upstream:status    # pin vs rhobuilder main; which consumed files changed
+npm run preview:upstream   # pull Pat's latest consumed files into data/, build, test, serve
+git checkout -- data/      # ...or throw it away and go back to the current pin
+```
+
+To try an unmerged rhobuilder branch or a local checkout of it:
+
+```sh
+node scripts/upstream.mjs sync --ref some-branch
+node scripts/upstream.mjs sync --upstream-dir ../rhobuilder   # uses that checkout's HEAD
+```
+
+## How the automatic sync works
+
+- **Daily**, the `upstream-sync` workflow copies the consumed files from rhobuilder `main`. If any
+  changed, it opens (or refreshes) one PR from `upstream-sync/rhobuilder` with the upstream
+  commits listed and the build/test result. If Studio's tests fail against the new files, the PR
+  opens as a draft with the log, ready for an adaptation.
+- **On every PR and daily on `main`**, the `rhobuilder-alignment` check fails if rhobuilder has
+  changed a file Studio consumes and Studio hasn't synced yet. Merging the sync PR turns it green.
+  Upstream commits that touch nothing Studio consumes are not drift.
+- The sync reads rhobuilder only, through a cache in `.upstream/` (gitignored).
+
+## Without the network
+
+`npm run upstream:check -- --offline` checks the local copies only. `git push --no-verify` skips
+the hook; CI will still run the full gate.
+
+## Pull requests
+
+Open PRs against `main`. Keep one concern per PR, say what changed and how you checked it. Use the
+`touches-rhobuilder` label when rule 4 applies.
