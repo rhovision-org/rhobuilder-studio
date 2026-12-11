@@ -8,6 +8,11 @@ permissions: {}
 
 jobs:
   pareto-check:
+    # Automated PRs (the daily upstream-sync/rhobuilder PR, bots) carry generated
+    # bodies with no Pareto sections; the check is for human-authored changes.
+    if: >-
+      !startsWith(github.event.pull_request.head.ref, 'upstream-sync/') &&
+      github.event.pull_request.user.type != 'Bot'
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

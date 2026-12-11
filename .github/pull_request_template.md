@@ -8,4 +8,4 @@
 <!-- Name the complexity deliberately excluded. -->
 
 ## Scope and evidence
-<!-- List verification and limits. Justify >3 files, a new schema or a dependency; confirm prose stays off-chain where applicable. -->
+<!-- Rules: docs/pareto.md. List verification and limits. Justify >3 files, a new schema or a dependency; confirm prose stays off-chain where applicable. -->

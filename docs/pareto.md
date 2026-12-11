@@ -1,4 +1,4 @@
-# Contributor and agent execution rules
+# Pareto contributor and agent rules
 
 Implements the immediate operating standard in [quantum-os#393](https://github.com/rhovision-org/quantum-os/issues/393). These rules supplement, not replace, existing repository instructions.
 
@@ -13,4 +13,4 @@ Before proposing architecture, editing code or opening a PR, record a Pareto Eff
 
 ## Repository boundary
 
-Read [README.md](README.md) first. Reuse pinned RhoBuilder primitives, design JSON, dependency edges and existing templates. Keep the visual surface separate from the core builder; preserve the distinction between model traces and actual Rholo execution evidence. Do not add a renderer ABI, new core crates or a publication backend to satisfy a visual requirement.
+Read [README.md](../README.md) first. Reuse pinned RhoBuilder primitives, design JSON, dependency edges and existing templates. Keep the visual surface separate from the core builder; preserve the distinction between model traces and actual Rholo execution evidence. Do not add a renderer ABI, new core crates or a publication backend to satisfy a visual requirement.
