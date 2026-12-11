@@ -4,7 +4,7 @@ Alice publishes a ride need on Playground. Bob offers a ride on Testnet. Alice a
 
 ## Reproduce
 
-Use Node 24 or newer. From the Studio checkout:
+Use Node 24 or newer (the supported runtime, matching CI). The HTTP owner harness uses the built-in `node:sqlite` module, unavailable on older Node releases. From the Studio checkout:
 
 ```sh
 npm run build
@@ -38,7 +38,7 @@ The runner starts two loopback HTTP owner processes, each with a separate SQLite
 
 The design pins one interaction. Its ID binds the origin genesis, shard, contract, creator and nonce. Each logical operation adds its step name. The model owner retains the first receipt for that key across retries and validates the full intent and writer role. A receipt includes a distinct attempt-specific deploy ID and inclusion block ID. The model finality witness binds the owner, operation, deploy, inclusion block and successful outcome. The client follows qualified logical references, checks receipt fields against the design, and reads both authoritative model inventories before offering a write. No digest comparison, protocol signature or consensus proof is performed.
 
-Each owner serializes its own writes and checks its local predecessors. Cross-owner predecessor checks are client-side. A caller bypassing the client can leave inconsistent records across owners; the verifier withholds closure. There is no distributed transaction. The observation challenge detects a response from an earlier request. Freshness still assumes an honest owner serving its current complete ledger; a newly labelled stale snapshot, rollback or collusion is outside this model.
+Each owner serializes its own writes and checks its finalized local predecessors. Cross-owner predecessor checks occur during read-side reconciliation, not atomically at owner submission. An out-of-order cross-owner inventory can persist in the model ledgers; reconciliation reports a conflict and withholds both client-driven advancement and closure. The ordinary walkthrough has no automatic conflict repair. Reset clears the disposable model ledgers, not a production ledger. If missing predecessors are later supplied and finalized, a consistent inventory may become readable again; this does not establish historical execution order. There is no distributed transaction or independently verified cross-network causal-finality proof. The observation challenge detects a response from an earlier request. Freshness still assumes an honest owner serving its current complete ledger; a newly labelled stale snapshot, rollback or collusion is outside this model.
 
 Browser owner storage uses two IndexedDB databases under the same origin. Reloading exercises client replacement; clearing site data also deletes both simulated owners. The HTTP test exercises separate processes and restart from disk on one host. The fixture supplies model roles, contract identifiers, genesis identifiers, inclusion and finality. A submitted write has no successful client outcome until execution or recovery supplies a receipt. The fixture does not model a real node’s mempool, independent validator sets, admission policy, reorgs, signatures or network-specific finality thresholds.
 

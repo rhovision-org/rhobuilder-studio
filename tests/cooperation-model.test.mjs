@@ -83,3 +83,25 @@ test("each of the six logical operations preserves its original receipt across r
       { action: "finalize", intent }), final);
   }
 });
+
+
+test("cross-owner observation conflict withholds advancement and closure", async () => {
+  // Need is finalized, the foreign offer is not finalized, and acceptance is present.
+  // The synthetic observations isolate read-side semantics; no live network is involved.
+  const inspect = states => {
+    const ledgers = inventory(states);
+    return reconcile(plan, (network, id, challenge) => ({
+      network, ...plan.networks[network], interactionId: id, challenge,
+      entries: structuredClone(ledgers[network]),
+    }));
+  };
+  for (const offer of [0, 1, 2]) {
+    const result = await inspect([3, offer, 2, 0, 0, 0]);
+    assert.equal(result.status, "conflict");
+    assert.equal(result.next, null);
+  }
+  // A later coherent inventory can be readable; it is not proof of historical order.
+  const recovered = await inspect([3, 3, 2, 0, 0, 0]);
+  assert.equal(recovered.status, "pending-finality");
+  assert.equal(recovered.next, null);
+});
