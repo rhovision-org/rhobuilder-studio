@@ -1,0 +1,332 @@
+{
+  "schema": "rhobuilder.design/v1",
+  "studio": {
+    "id": "safe-booking",
+    "title": "Owner-mediated booking",
+    "caption": "One owner serializes the slot; the loser is refused, not overwritten.",
+    "derivedFrom": "booking.json",
+    "modelVersion": "studio.demo/v1"
+  },
+  "app": {
+    "name": "Bookable Service — safe pattern",
+    "slug": "bookable-service-safe",
+    "summary": "The owner-mediated rshare.booking pattern repairs the stale check-then-act defect.",
+    "networks": [
+      "devnet",
+      "testnet"
+    ]
+  },
+  "uniqueValue": "Uses one owner-mediated transition to preserve capacity <= 1 under competing requests.",
+  "actors": [
+    {
+      "id": "guestA",
+      "label": "Guest A",
+      "capabilities": [
+        "book"
+      ]
+    },
+    {
+      "id": "guestB",
+      "label": "Guest B",
+      "capabilities": [
+        "book"
+      ]
+    },
+    {
+      "id": "provider",
+      "label": "Provider",
+      "capabilities": [
+        "confirm",
+        "settle"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "slot",
+      "label": "slot-42",
+      "owner": "app",
+      "capacity": 1
+    }
+  ],
+  "components": [
+    {
+      "id": "booking",
+      "tag": "reuse",
+      "primitive": "rshare.booking",
+      "adapter": "booking-adapter.rho"
+    },
+    {
+      "id": "payments",
+      "tag": "reuse",
+      "primitive": "rcash.account-factory",
+      "adapter": "40_payments.rho"
+    }
+  ],
+  "graph": {
+    "vertices": [
+      {
+        "id": "guestA",
+        "label": "Guest A",
+        "kind": "actor",
+        "x": 100,
+        "y": 90
+      },
+      {
+        "id": "guestB",
+        "label": "Guest B",
+        "kind": "actor",
+        "x": 100,
+        "y": 260
+      },
+      {
+        "id": "requestA",
+        "label": "request hold",
+        "kind": "process",
+        "x": 285,
+        "y": 90
+      },
+      {
+        "id": "requestB",
+        "label": "request hold",
+        "kind": "process",
+        "x": 285,
+        "y": 260
+      },
+      {
+        "id": "owner",
+        "label": "owner-mediated transition",
+        "kind": "process",
+        "x": 525,
+        "y": 175
+      },
+      {
+        "id": "slot",
+        "label": "slot-42\ncapacity = 1",
+        "kind": "resource",
+        "x": 735,
+        "y": 175
+      },
+      {
+        "id": "grantA",
+        "label": "grant A",
+        "kind": "effect",
+        "x": 930,
+        "y": 90
+      },
+      {
+        "id": "refuseB",
+        "label": "refuse B",
+        "kind": "effect",
+        "x": 930,
+        "y": 260
+      },
+      {
+        "id": "booking",
+        "label": "rshare.booking",
+        "kind": "primitive",
+        "x": 735,
+        "y": 430,
+        "primitive": "rshare.booking"
+      },
+      {
+        "id": "provider",
+        "label": "Provider",
+        "kind": "actor",
+        "x": 525,
+        "y": 430
+      }
+    ],
+    "edges": [
+      {
+        "id": "a-requests",
+        "from": "guestA",
+        "to": "requestA",
+        "kind": "causal",
+        "label": "requests"
+      },
+      {
+        "id": "b-requests",
+        "from": "guestB",
+        "to": "requestB",
+        "kind": "causal",
+        "label": "requests"
+      },
+      {
+        "id": "a-queues",
+        "from": "requestA",
+        "to": "owner",
+        "kind": "data",
+        "label": "hold(A)"
+      },
+      {
+        "id": "b-queues",
+        "from": "requestB",
+        "to": "owner",
+        "kind": "data",
+        "label": "hold(B)"
+      },
+      {
+        "id": "owner-acquires",
+        "from": "owner",
+        "to": "slot",
+        "kind": "resource",
+        "label": "atomic acquire"
+      },
+      {
+        "id": "owner-grants",
+        "from": "owner",
+        "to": "grantA",
+        "kind": "causal",
+        "label": "winner"
+      },
+      {
+        "id": "owner-refuses",
+        "from": "owner",
+        "to": "refuseB",
+        "kind": "exclusion",
+        "label": "loser"
+      },
+      {
+        "id": "owner-holds",
+        "from": "owner",
+        "to": "booking",
+        "kind": "data",
+        "label": "hold once"
+      },
+      {
+        "id": "provider-authority",
+        "from": "provider",
+        "to": "owner",
+        "kind": "authority",
+        "label": "service authority"
+      },
+      {
+        "id": "refusal-recovers",
+        "from": "refuseB",
+        "to": "provider",
+        "kind": "recovery",
+        "label": "safe refusal"
+      }
+    ]
+  },
+  "races": [
+    {
+      "id": "R-001",
+      "title": "Competing holds",
+      "classification": "controlled contention",
+      "severity": "expected",
+      "summary": "Two guests still want the same slot. The owner picks one winner and explicitly refuses the other.",
+      "resolution": "One owner-mediated acquisition; loser receives a safe refusal.",
+      "edges": [
+        "owner-acquires",
+        "owner-grants",
+        "owner-refuses"
+      ]
+    },
+    {
+      "id": "R-002",
+      "title": "Stale check-then-act",
+      "classification": "repaired",
+      "severity": "resolved",
+      "summary": "No independent check exists before the owner's atomic acquisition, so both guests cannot reserve.",
+      "violates": "capacity <= 1",
+      "witness": "The safe pattern is applied; re-run the same schedules.",
+      "repair": "Keep the owner-mediated transition; do not reintroduce a separate read-then-write step.",
+      "edges": [
+        "owner-acquires"
+      ]
+    }
+  ],
+  "safePattern": {
+    "id": "owner-mediated",
+    "title": "Owner-mediated acquisition",
+    "description": "One owner serializes validation and reservation in a single transition. Competing requests are queued; one is granted and the others are refused.",
+    "source": "rshare.booking: create, hold, confirm, settle, refund",
+    "repairs": [
+      "R-002"
+    ],
+    "premises": [
+      "one authoritative slot owner",
+      "explicit refusal path",
+      "no side effects before acquisition"
+    ],
+    "guarantees": [
+      "capacity <= 1",
+      "at most one confirmed reservation per slot"
+    ]
+  },
+  "invariants": [
+    {
+      "id": "capacity",
+      "label": "capacity <= 1",
+      "kind": "safety",
+      "description": "A single slot may never hold more than one reservation."
+    },
+    {
+      "id": "single-winner",
+      "label": "one winner per slot",
+      "kind": "safety",
+      "description": "At most one guest may hold a confirmed reservation for slot-42."
+    }
+  ],
+  "simulation": {
+    "mode": "owner-mediated",
+    "schedules": {
+      "A-first": [
+        "A.request",
+        "B.request",
+        "owner.grantA",
+        "owner.refuseB"
+      ],
+      "B-first": [
+        "B.request",
+        "A.request",
+        "owner.grantB",
+        "owner.refuseA"
+      ]
+    },
+    "events": {
+      "A.request": {
+        "actor": "A",
+        "kind": "request",
+        "label": "Guest A asks the owner for slot-42",
+        "trace": "A requests a hold"
+      },
+      "B.request": {
+        "actor": "B",
+        "kind": "request",
+        "label": "Guest B asks the owner for slot-42",
+        "trace": "B requests a hold"
+      },
+      "owner.grantA": {
+        "actor": "owner",
+        "kind": "grant",
+        "guest": "A",
+        "label": "Owner grants slot-42 to Guest A",
+        "trace": "Owner grants A once"
+      },
+      "owner.refuseB": {
+        "actor": "owner",
+        "kind": "refuse",
+        "guest": "B",
+        "label": "Owner refuses Guest B safely",
+        "trace": "Owner refuses B; no overwrite"
+      },
+      "owner.grantB": {
+        "actor": "owner",
+        "kind": "grant",
+        "guest": "B",
+        "label": "Owner grants slot-42 to Guest B",
+        "trace": "Owner grants B once"
+      },
+      "owner.refuseA": {
+        "actor": "owner",
+        "kind": "refuse",
+        "guest": "A",
+        "label": "Owner refuses Guest A safely",
+        "trace": "Owner refuses A; no overwrite"
+      }
+    }
+  }
+}

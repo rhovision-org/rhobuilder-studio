@@ -1,0 +1,14 @@
+{
+  "Playground": {
+    "endpoint": "https://playground.rhobot.net",
+    "networkId": "playground",
+    "shardId": "/playground",
+    "genesisBlockHash": "edd277849ea96848f983d854fa8eb92d942fda2e6b9d4937d4827da423a9f8d9"
+  },
+  "Testnet": {
+    "endpoint": "https://testnet.rhobot.net",
+    "networkId": "testnet-133b1d307b175012",
+    "shardId": "/testnet",
+    "genesisBlockHash": "133b1d307b1750129cf0cfb69c4c8f950da21c4e8db2a6a076464d0ccfd98d44"
+  }
+}
