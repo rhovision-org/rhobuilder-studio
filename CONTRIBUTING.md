@@ -5,6 +5,17 @@ Studio is an exploratory front-end **tethered to
 is the foundation; Studio follows it and never leads it. These rules apply to everyone — people,
 Claude Code (cloud or CLI), DeepSeek CLI or any other agent.
 
+## Who owns what
+
+- **Pat (`@PatrickMockridge`)**: rhobuilder, and approval of anything in Studio that might touch it
+  or that changes the tether.
+- **Peter (`@peteratomic`)**: the UI (`index.html`, `styles.css`, `src/app.js`, `docs/demo.png`),
+  co-owned with Jim. Either of them can approve UI changes.
+- **Jim (`@jimscarver`)**: everything else (model, data, tech/math).
+
+`.github/CODEOWNERS` encodes this. Agent instructions are in [AGENTS.md](AGENTS.md), which
+DeepSeek CLI reads directly and Claude Code reads through `CLAUDE.md`.
+
 ## The rules
 
 1. **Never modify rhobuilder from here.** No commits, branches, PRs or pushes to
@@ -33,7 +44,7 @@ npm run hooks:install      # installs .githooks/pre-push (npm install does this 
 ```
 
 Claude Code sessions (cloud and CLI) install the hook automatically at session start via
-`.claude/settings.json`. DeepSeek CLI and other tools: run the command above once.
+`.claude/settings.json`. DeepSeek CLI and other tools: run the command above once per clone.
 
 ## Day-to-day (Peter's loop)
 
