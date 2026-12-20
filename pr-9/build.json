@@ -1,8 +1,8 @@
 {
   "name": "rhobuilder-studio",
   "version": "0.1.0",
-  "commit": "6032da9dea3bdcdd40a645914424cf8f6ed1f0a6",
-  "builtAt": "2026-12-20T12:24:36.281Z",
+  "commit": "8feaf4c24b43b65c80820c5ee0eec11d823ea687",
+  "builtAt": "2026-12-20T14:53:57.036Z",
   "entry": "index.html",
   "files": [
     {
