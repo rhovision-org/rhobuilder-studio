@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ride commitment recovery · RhoBuilder Studio</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="app-shell ride">
+    <header class="topbar"><a class="brand" href="./">RhoBuilder Studio</a><span class="status-pill">Model trace · no chain writes</span></header>
+    <h1>Recover Bob’s ride commitment</h1>
+    <p>Alice needs a ride on Playground. Bob offers one on Testnet. Follow each receipt, or disconnect Bob after Playground records his confirmation.</p>
+    <section class="panel ride-panel" aria-label="Interaction">
+      <h2 id="status" aria-live="polite">Reading model owners…</h2>
+      <p id="detail"></p>
+      <div class="ride-actions">
+        <button id="advance" class="button primary" disabled>Record next step</button>
+        <button id="fault" class="button" disabled>Run to lost reply</button>
+        <button id="read" class="button" disabled>Read owner receipts</button>
+        <button id="reset" class="button ghost" disabled>Reset model ride</button>
+      </div>
+      <ol id="records" aria-label="Owner receipts"></ol>
+      <details><summary>Inspect receipt provenance</summary><pre id="evidence"></pre></details>
+    </section>
+    <p>The two model owners use separate browser databases on this origin. Reloading discards client state and reads both owners again. Clearing site data removes these model ledgers.</p>
+    <nav class="ride-actions"><a class="text-link" href="./data/cooperation/design.json" download="design.json">Export design.json</a><a class="text-link" href="./data/cooperation/replays.json" download>Replay inputs and expectations</a><a class="text-link" href="./">Booking demo</a></nav>
+  </main>
+  <script type="module" src="./src/cooperation-app.js"></script>
+</body>
+</html>
