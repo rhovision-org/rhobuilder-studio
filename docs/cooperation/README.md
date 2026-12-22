@@ -46,7 +46,7 @@ Browser owner storage uses two IndexedDB databases under the same origin. Reload
 
 | Source and criterion | Status | Evidence or open condition |
 | --- | --- | --- |
-| [RhoBuilder #22](https://github.com/rhovision-org/rhobuilder/issues/22), six-row Studio replay and lost reply | PASS | [Design export](../../data/cooperation/design.json), [replay inputs](../../data/cooperation/replays.json), [expected parity rows](../../data/cooperation/expected-trace.json), [observed recovery](lost-reply.json). |
+| [RhoBuilder #22](https://github.com/rhovision-org/rhobuilder/issues/22), six-row Visual RhoBuilder replay and lost reply | PASS | [Design export](../../data/cooperation/design.json), [replay inputs](../../data/cooperation/replays.json), [expected parity rows](../../data/cooperation/expected-trace.json), [observed recovery](lost-reply.json). |
 | #22, unmodified export through the upstream design checker | PASS | [Raw CLI output](rhobuilder-check.json). Default validation and reuse gates pass. The reuse checker warns that the protected-domain classifier cannot classify the custom workflow. The Lean obligation for `ride-workflow` is owed. |
 | #22, equivalent execution in RhoBuilder | NOT OBSERVED | The checker consumes the export. An independent integration replay has not been observed. The expected rows include actor, destination, operation ID and predecessor for comparison. |
 | [Rholo #686](https://github.com/rhovision-org/rholo/issues/686), G4/G6/G7/G8/G11 model counterparts | PASS | Six linked steps, clean-client reads, post-commit disconnect, owner outage/restart, withheld closure. These results apply to the model owners. |
@@ -59,22 +59,22 @@ Browser owner storage uses two IndexedDB databases under the same origin. Reload
 
 Upstream CLI source: [`c7f04f341cf296c837208912ade2ae7d621e152e`](https://github.com/rhovision-org/rhobuilder/commit/c7f04f341cf296c837208912ade2ae7d621e152e). Export SHA-256: `97c64507918cc7a41001914f539c40a4798b2cfae5f3a175f2ed211df4c21f54`.
 
-From that upstream checkout, using the absolute path to the downloaded Studio export:
+From that upstream checkout, using the absolute path to the downloaded Visual RhoBuilder export:
 
 ```sh
 cargo build --locked -p rhobuilder-cli
 target/debug/rhobuilder --json design check --path /absolute/path/to/design.json
 ```
 
-Studio runs independently of the upstream checkout and CLI. The comparison uses the registry at the pinned upstream commit.
+Visual RhoBuilder runs independently of the upstream checkout and CLI. The comparison uses the registry at the pinned upstream commit.
 
-Evidence was captured at Studio implementation commit `d0f8099993bf4d87d94f8aff72ae410b4d399ecd`. The full Node suite passed 35/35, including the 16 existing Studio tests. The browser check passed against the built artifact in Chromium 156. The pinned upstream CLI was built with `--locked` using rustc 1.99.1 on aarch64 Android. No live Rholo transaction was submitted.
+Evidence was captured at Visual RhoBuilder implementation commit `d0f8099993bf4d87d94f8aff72ae410b4d399ecd`. The full Node suite passed 35/35, including the 16 existing tests. The browser check passed against the built artifact in Chromium 156. The pinned upstream CLI was built with `--locked` using rustc 1.99.1 on aarch64 Android. No live Rholo transaction was submitted.
 
 ## Supplemental model checks and live readiness
 
 The independent finite-state oracle in `tests/cooperation-model.test.mjs` compares the actual reconciliation function against every one of the 4,096 combinations of absent, incomplete, executed and finalized records. It verifies that only the fully finalized inventory closes, that later records cannot bypass a missing or incomplete predecessor, that pending observations never authorize the next operation, and that reconciliation does not mutate owner inventories. A separate test checks first-receipt preservation for all six operations across retry and finalization.
 
-The standalone [Lean package](../../formal/lean/StudioRide/README.md) models owner-local receipt preservation and the finality gate. Its proof build and axiom audit run separately in Studio CI. Until that build succeeds and the upstream obligation and implementation correspondence are reviewed, the design's `ride-workflow` obligation remains **owed**. This is not a Rholang refinement or independent RhoBuilder runtime replay.
+The standalone [Lean package](../../formal/lean/StudioRide/README.md) models owner-local receipt preservation and the finality gate. Its proof build and axiom audit run separately in Visual RhoBuilder CI. Until that build succeeds and the upstream obligation and implementation correspondence are reviewed, the design's `ride-workflow` obligation remains **owed**. This is not a Rholang refinement or independent RhoBuilder runtime replay.
 
 For a public read-only preflight, run:
 

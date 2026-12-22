@@ -1,14 +1,14 @@
-# RhoBuilder Studio
+# Visual RhoBuilder
 
 **Demo v0.1 — a wallet-free visual dependency and race workbench for RhoBuilder designs.**
 
-Live demo: **https://rhovision-org.github.io/rhobuilder-studio/**
+Live demo: **https://rhovision-org.github.io/visual-rhobuilder/**
 
-Owner: **@jimscarver**. This repository is the dedicated surface for the visual studio. It consumes
+Owner: **@jimscarver**. This repository is the dedicated visual surface for RhoBuilder designs. It consumes
 RhoBuilder through stable seams and does not add crates, renderer ABIs or publication protocols to
 the core builder.
 
-![RhoBuilder Studio demo](docs/demo.png)
+![Visual RhoBuilder demo](docs/demo.png)
 
 ## What this demo does
 
@@ -34,7 +34,7 @@ collective is what forms between members who stay themselves. **Trust is built, 
 **make your bot**, **open your room**, **invite people**, **form groups**, and **query your groups**.
 [MyBot.md](https://github.com/rhovision-org/quantum-logical-framework/blob/main/MyBot.md#the-path-into-the-collective) walks through all five, starting with the bot.
 
-**Where the studio fits:** a group deciding to build something should see what it is agreeing to. The studio shows an app design, its dependencies and its races in the browser, before anything is deployed and with no wallet.
+**Where Visual RhoBuilder fits:** a group deciding to build something should see what it is agreeing to. Visual RhoBuilder shows an app design, its dependencies and its races in the browser, before anything is deployed and with no wallet.
 
 | Repository | Live | Its part in the collective |
 |---|---|---|
@@ -44,7 +44,7 @@ collective is what forms between members who stay themselves. **Trust is built, 
 | [rholo](https://github.com/rhovision-org/rholo) | [rholo.org](https://rholo.org) | **The record**: the chain node that keeps what a group decides when it has to last. Opt-in; rooms work without it |
 | [BYOID](https://github.com/rhovision-org/BYOID) | [rhovision-org.github.io/BYOID](https://rhovision-org.github.io/BYOID/) | **Your identity**, owned by you and carried into every room, group and app |
 | [rhobuilder](https://github.com/rhovision-org/rhobuilder) | [rhovision-org.github.io/rhobuilder](https://rhovision-org.github.io/rhobuilder/) | **Your group's apps**: design the new part of a rholo app and reuse what already exists |
-| **rhobuilder-studio** (this repository) | [rhovision-org.github.io/rhobuilder-studio](https://rhovision-org.github.io/rhobuilder-studio/) | **See an app design** and its races before anything is deployed, with no wallet |
+| **visual-rhobuilder** (this repository) | [rhovision-org.github.io/visual-rhobuilder](https://rhovision-org.github.io/visual-rhobuilder/) | **See an app design** and its races before anything is deployed, with no wallet |
 | [r-gen](https://github.com/rhovision-org/r-gen) | [rhovision-org.github.io/r-gen](https://rhovision-org.github.io/r-gen/) | **Work a community judges together**: claims, validations and provenance (CoEngineers and Ingenesist) |
 | [rhovision-org.github.io](https://github.com/rhovision-org/rhovision-org.github.io) | [rhovision-org.github.io](https://rhovision-org.github.io/) | **Rholang documentation**, the language the collective's contracts are written in |
 | [jimscarver.github.io](https://github.com/jimscarver/jimscarver.github.io) | [jimscarver.com](https://jimscarver.com/) | **Jim's site.** Talk to Jimbot, the first bot, at [jimscarver.com/talk](https://jimscarver.com/talk/) |
@@ -52,8 +52,8 @@ collective is what forms between members who stay themselves. **Trust is built, 
 ## Quick start
 
 ```sh
-git clone https://github.com/rhovision-org/rhobuilder-studio.git
-cd rhobuilder-studio
+git clone https://github.com/rhovision-org/visual-rhobuilder.git
+cd visual-rhobuilder
 python3 -m http.server 8080
 # open http://localhost:8080/
 ```
@@ -85,23 +85,23 @@ the repository root.
 
 ## Alice and Bob’s ride
 
-Open **Ride commitment recovery** from the Studio header to follow six linked records across the Playground and Testnet model owners. Drop Bob’s confirmation reply, reload the page, and inspect the original receipt before recording fulfillment. The browser uses IndexedDB. A separate loopback test exercises process loss, disk persistence and concurrent retries with two HTTP owners.
+Open **Ride commitment recovery** from the Visual RhoBuilder header to follow six linked records across the Playground and Testnet model owners. Drop Bob’s confirmation reply, reload the page, and inspect the original receipt before recording fulfillment. The browser uses IndexedDB. A separate loopback test exercises process loss, disk persistence and concurrent retries with two HTTP owners.
 
 [Walkthrough, commands, evidence and compatibility matrix](docs/cooperation/README.md)
 
 ## Trying a pull request
 
 Every PR opened from a branch of this repository gets a live preview at
-`https://rhovision-org.github.io/rhobuilder-studio/pr-<number>/`. A comment on the PR carries the
+`https://rhovision-org.github.io/visual-rhobuilder/pr-<number>/`. A comment on the PR carries the
 link, it refreshes on each push, and it is removed when the PR closes. Nothing needs to be installed
 to review the interface: open the link. (PRs from forks are not previewed.)
 
 ## Feedback
 
 The live interface has **Add an issue** in the header and footer. The link opens a new
-`rhovision-org/rhobuilder-studio` issue with the current design, schedule, step and outcome prefilled.
+`rhovision-org/visual-rhobuilder` issue with the current design, schedule, step and outcome prefilled.
 
-Direct link: **https://github.com/rhovision-org/rhobuilder-studio/issues/new**
+Direct link: **https://github.com/rhovision-org/visual-rhobuilder/issues/new**
 
 ## Boundary: what lives here vs. the core builder
 

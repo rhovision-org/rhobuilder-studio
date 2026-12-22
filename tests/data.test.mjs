@@ -88,6 +88,6 @@ test("the safe model carries the owner-mediated pattern and marks R-002 repaired
 test("the demo interface includes a direct feedback issue link", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /id="add-issue"/);
-  assert.match(html, /rhobuilder-studio\/issues\/new/);
+  assert.match(html, /visual-rhobuilder\/issues\/new/);
   assert.match(html, /id="footer-add-issue"/);
 });

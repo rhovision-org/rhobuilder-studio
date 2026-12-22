@@ -26,7 +26,7 @@ def wait(check):
 
 def main():
     directory = ROOT / "dist"
-    assert (directory / "cooperation.html").is_file(), "Build Studio first"
+    assert (directory / "cooperation.html").is_file(), "Build Visual RhoBuilder first"
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=directory)
     with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as site:
         threading.Thread(target=site.serve_forever, daemon=True).start()
