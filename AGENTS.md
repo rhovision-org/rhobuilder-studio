@@ -7,7 +7,7 @@ Read it before changing anything.
 
 ## Who owns what
 
-- **Pat (`@PatrickMockridge`)** leads rhovision-org/rhobuilder. Studio follows rhobuilder and never
+- **Pat (`@PatrickMockridge`)** leads rhovision-org/rhobuilder. Visual RhoBuilder follows rhobuilder and never
   leads it. Pat approves anything that might touch rhobuilder, plus any change to the tether.
 - **Peter (`@peteratomic`)** owns the UI (`index.html`, `styles.css`, `src/app.js`, `docs/demo.png`)
   together with Jim.
@@ -15,8 +15,8 @@ Read it before changing anything.
 
 ## Rules for agents
 
-1. Never commit to, push to, or open a PR on `rhovision-org/rhobuilder`. If Studio needs something
-   there, open an issue for Pat with a concrete test, and label the Studio PR `touches-rhobuilder`.
+1. Never commit to, push to, or open a PR on `rhovision-org/rhobuilder`. If Visual RhoBuilder needs something
+   there, open an issue for Pat with a concrete test, and label the Visual RhoBuilder PR `touches-rhobuilder`.
 2. Never hand-edit `data/primitives.json`, `data/booking.json` or `data/SOURCES.json`. Use
    `npm run upstream:sync`.
 3. Run `npm run check` before every push and report its result. If it fails on alignment, sync, or
@@ -24,10 +24,10 @@ Read it before changing anything.
 4. Don't weaken the tether to get a green check. The tether is `scripts/upstream.mjs`, `.githooks/`,
    the `upstream-sync` and `rhobuilder-review` workflows, and `CODEOWNERS`. Changes there need Pat's
    approval.
-5. Keep the "Model trace only — not Rholo execution evidence" boundary. Studio never claims
+5. Keep the "Model trace only — not Rholo execution evidence" boundary. Visual RhoBuilder never claims
    execution, proof or deployment.
 6. Open every PR from a branch of this repository, never a fork, so it gets a live preview at
-   `https://rhovision-org.github.io/rhobuilder-studio/pr-<number>/`. Put that link in your report
+   `https://rhovision-org.github.io/visual-rhobuilder/pr-<number>/`. Put that link in your report
    once the preview comment appears. If the PR changes the interface (`index.html`,
    `cooperation.html`, `styles.css`, `src/`), request a review from `@peteratomic` and don't call it
    done until he has tried the preview.
@@ -43,7 +43,7 @@ Before proposing architecture, editing code or opening a PR, record a Pareto Eff
 - Preserve security, compatibility, provenance and acceptance tests. Never trade correctness for a smaller diff. Report unverified claims as unverified.
 - Complete both Pareto sections in every PR. Reviewers assess the substance; CI checks the presence of meaningful entries, not the truth of the claims.
 
-### Studio repository boundary
+### Visual RhoBuilder repository boundary
 
 Read [README.md](README.md) first. Reuse pinned RhoBuilder primitives, design JSON, dependency edges and existing templates. Keep the visual surface separate from the core builder; preserve the distinction between model traces and actual Rholo execution evidence. Do not add a renderer ABI, new core crates or a publication backend to satisfy a visual requirement.
 

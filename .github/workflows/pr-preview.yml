@@ -1,6 +1,6 @@
 name: pr-preview
 
-# Every PR from this repository gets a live preview of the built Studio at
+# Every PR from this repository gets a live preview of the built site at
 #   https://<owner>.github.io/<repo>/pr-<number>/
 # refreshed on each push and removed when the PR closes, so a reviewer can try
 # the interface in a browser with nothing installed. A comment on the PR carries
