@@ -246,12 +246,7 @@ function run() {
   }
   state.running = true;
   updateControls();
-  state.timer = setInterval(() => {
-    if (state.sim.done) {
-      stopRun();
-      updateControls();
-      return;
-    }
+  const tick = () => {
     state.sim = advance(state.sim, currentDesign());
     renderAll();
     if (state.sim.done) {
@@ -259,7 +254,11 @@ function run() {
       updateControls();
       announceOutcome();
     }
-  }, state.level === "simple" ? 1600 : 650);
+  };
+  state.timer = setInterval(tick, state.level === "simple" ? 1600 : 650);
+  // Step at once: with a silent first wait, a second press paused the run
+  // before anything had moved, and Play looked broken.
+  tick();
 }
 
 function replayRace(raceId) {
