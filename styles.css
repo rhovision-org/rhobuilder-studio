@@ -31,6 +31,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 html, body { margin: 0; min-height: 100%; }
 
@@ -137,6 +138,51 @@ code {
   white-space: nowrap;
 }
 .issue-link:hover { color: #fff; background: rgba(124, 156, 255, 0.2); }
+
+/* Levels: what is shown, never what is allowed (src/levels.js) */
+[data-level="simple"] :is([data-level-min="advanced"], [data-level-min="expert"]),
+[data-level="advanced"] [data-level-min="expert"],
+:is([data-level="advanced"], [data-level="expert"]) [data-level-max="simple"] { display: none !important; }
+[data-level="advanced"] .workspace { grid-template-columns: minmax(0, 1fr) 326px; }
+
+.story { padding: clamp(20px, 4vw, 40px); text-align: center; }
+.story h1 { margin: 0; font-size: clamp(30px, 5vw, 52px); letter-spacing: -0.03em; }
+.story-scene { display: flex; justify-content: center; align-items: center; gap: clamp(14px, 5vw, 56px); margin: 30px 0 22px; }
+.story-guest, .story-seat {
+  display: grid; place-items: center;
+  border: 3px solid var(--line);
+  font-weight: 750;
+  transition: border-color 200ms ease, background 200ms ease, transform 200ms ease;
+}
+.story-guest { width: 84px; height: 84px; border-radius: 50%; font-size: 34px; background: rgba(124,156,255,0.12); }
+.story-seat { width: 112px; height: 96px; border-radius: 18px; font-size: 18px; background: var(--panel-3); }
+.story-guest:is([data-status="checked"], [data-status="waiting"]) { border-color: var(--amber); }
+.story-guest[data-status="booked"] { border-color: var(--green); background: var(--green-soft); }
+#story-A[data-status="booked"] { transform: translateX(12px); }
+#story-B[data-status="booked"] { transform: translateX(-12px); }
+.story-guest[data-status="refused"] { opacity: 0.6; }
+.story-seat[data-outcome="violation"] { border-color: var(--red); background: var(--red-soft); }
+.story-seat[data-outcome="safe"] { border-color: var(--green); background: var(--green-soft); }
+.story-text { min-height: 3em; max-width: 34em; margin: 0 auto 18px; font-size: 20px; }
+.story-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.story-actions .button { padding: 12px 22px; font-size: 16px; }
+.story .panel-note { font-size: 13px; color: var(--muted); }
+
+.trust { margin-top: 14px; }
+.trust h2 { font-size: 18px; }
+.trust .caption { margin: 4px 0 0; max-width: 62ch; color: var(--muted); font-size: 14px; }
+.trust-viewer { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.trust select { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: var(--panel); color: var(--text); font-size: 12.5px; }
+.trust-list {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 8px;
+  margin: 0; padding: 0 16px; list-style: none;
+}
+.trust-person { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 11px; padding: 11px; font-size: 14px; }
+.trust-person.known { border-color: rgba(45,212,191,0.45); background: var(--green-soft); }
+.trust-person > :last-child:not(div) { margin-left: auto; flex-shrink: 0; }
+.trust-person small { color: var(--muted); font-size: 12.5px; }
+.trust-result { margin: 14px 16px 0; font-size: 16px; font-weight: 650; }
+.trust .panel-note { margin-inline: 16px; font-size: 12.5px; color: var(--muted); }
 
 /* Hero */
 .hero {
@@ -632,6 +678,7 @@ code {
 /* Responsive */
 @media (max-width: 1240px) {
   .workspace { grid-template-columns: 240px minmax(0, 1fr); }
+  [data-level="advanced"] .workspace { grid-template-columns: minmax(0, 1fr); }
   .inspector { grid-column: 1 / -1; min-height: 0; display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 0 14px; }
   .inspector .panel-head { grid-column: 1 / -1; }
   .inspector .race-list { grid-column: 1; }
@@ -657,6 +704,9 @@ code {
   .simulator-head { align-items: flex-start; flex-direction: column; }
 }
 @media (max-width: 520px) {
+  .topbar { flex-direction: column; }
+  .story-guest { width: 64px; height: 64px; }
+  .story-seat { width: 88px; height: 76px; }
   .role-grid { grid-template-columns: 1fr; }
   .hero h1 { font-size: 38px; }
   .top-meta .pill { display: none; }

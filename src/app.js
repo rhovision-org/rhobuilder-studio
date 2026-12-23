@@ -6,6 +6,18 @@ import {
   createSimulation,
   runAll,
 } from "./simulation.js";
+import { LEVELS, LEVEL_KEY, chooseLevel, story } from "./levels.js";
+import {
+  PEOPLE,
+  SAMPLE_RATINGS,
+  TRUST_KEY,
+  TRUST_WORDS,
+  YOU,
+  parseChoices,
+  trustLevels,
+  trustedThrough,
+  weighReviews,
+} from "./trust.js";
 
 const $ = (id) => document.getElementById(id);
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -26,7 +38,20 @@ const NODE_SIZE = {
   process: { w: 174, h: 54 },
 };
 
+// Storage can be refused (private windows, blocked cookies); the page still works.
+const saved = {
+  get(key) {
+    try { return localStorage.getItem(key); } catch { return null; }
+  },
+  set(key, value) {
+    try { localStorage.setItem(key, value); } catch { /* keep the choice for this visit */ }
+  },
+};
+
 const state = {
+  level: chooseLevel(new URLSearchParams(window.location.search).get("level"), saved.get(LEVEL_KEY)),
+  trust: parseChoices(saved.get(TRUST_KEY)),
+  trustViewer: YOU,
   primitives: [],
   booking: null,
   sources: null,
@@ -74,6 +99,7 @@ function issueUrl() {
     title: `Demo 1 feedback: ${design.studio.title}`,
     body: [
       `Live demo: ${window.location.href}`,
+      `Level: ${state.level}`,
       `Design: ${design.studio.title} (${design.studio.id})`,
       `Schedule: ${state.schedule}`,
       `Step: ${state.sim?.step ?? 0} / ${state.sim?.queue.length ?? 0}`,
@@ -160,17 +186,53 @@ function applySafePattern() {
   showToast("Owner-mediated pattern applied. capacity <= 1 now holds.");
 }
 
+function setLevel(level) {
+  state.level = level;
+  saved.set(LEVEL_KEY, level);
+  const url = new URL(window.location.href);
+  url.searchParams.delete("level");
+  window.history.replaceState(null, "", url);
+  if (level !== "expert") state.trustViewer = $("trust-viewer").value = YOU; // the viewer picker is Expert-only
+  renderLevel();
+  if (state.sim) renderAll();
+}
+
+function renderLevel() {
+  document.documentElement.dataset.level = state.level;
+  const container = $("level-switch");
+  if (!container.children.length) {
+    for (const level of LEVELS) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.level = level.id;
+      button.textContent = level.label;
+      button.title = level.blurb;
+      button.addEventListener("click", () => setLevel(level.id));
+      container.append(button);
+    }
+  }
+  for (const button of container.children) {
+    const active = button.dataset.level === state.level;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  }
+}
+
+// The Simple level tells the outcome in the story, so it skips the technical toast.
+function announceOutcome() {
+  if (state.level === "simple") return;
+  showToast(
+    state.sim.outcome === "violation"
+      ? "R-002 witnessed: two reservations for one slot."
+      : "Invariant holds: one winner, one safe refusal.",
+  );
+}
+
 function step() {
   if (state.running || state.sim.done) return;
   state.sim = advance(state.sim, currentDesign());
   renderAll();
-  if (state.sim.done) {
-    if (state.sim.outcome === "violation") {
-      showToast("R-002 witnessed: two reservations for one slot.");
-    } else {
-      showToast("Invariant holds: one winner, one safe refusal.");
-    }
-  }
+  if (state.sim.done) announceOutcome();
 }
 
 function run() {
@@ -195,13 +257,9 @@ function run() {
     if (state.sim.done) {
       stopRun();
       updateControls();
-      showToast(
-        state.sim.outcome === "violation"
-          ? "R-002 witnessed: two reservations for one slot."
-          : "Invariant holds: one winner, one safe refusal.",
-      );
+      announceOutcome();
     }
-  }, 650);
+  }, state.level === "simple" ? 1600 : 650);
 }
 
 function replayRace(raceId) {
@@ -234,7 +292,91 @@ function renderAll() {
   renderPrimitiveDetail();
   renderRoles();
   renderTrace();
+  renderStory();
+  renderTrust();
   updateControls();
+}
+
+function renderStory() {
+  const { sim } = state;
+  setText($("story-text"), story(sim));
+  for (const id of ["A", "B"]) $(`story-${id}`).dataset.status = sim.guests[id].status;
+  $("story-seat").dataset.outcome = sim.outcome;
+}
+
+function personName(id) {
+  return id === YOU ? "You" : PEOPLE.find((person) => person.id === id).name;
+}
+
+function renderTrust() {
+  const viewer = state.trustViewer;
+  const ratings = { ...SAMPLE_RATINGS, [YOU]: state.trust };
+  const level = trustLevels(ratings, [viewer]);
+  const mine = viewer === YOU;
+  const simple = state.level === "simple";
+  const list = $("trust-list");
+  // Redrawing replaces the control in use, so put the focus back on it.
+  const focused = list.contains(document.activeElement) ? document.activeElement.dataset.person : null;
+  list.textContent = "";
+  for (const person of PEOPLE) {
+    if (person.id === viewer) continue;
+    const through = trustedThrough(ratings, level, person.id);
+    const why =
+      through === null
+        ? mine ? "You have no link to them." : `${personName(viewer)} has no link to them.`
+        : through === viewer
+          ? mine ? "You chose them." : `${personName(viewer)} chose them.`
+          : `Trusted through ${personName(through)}.`;
+    const review = person.reviews[state.designKey] === "good" ? "says it is fine" : "says there is a problem";
+    const item = document.createElement("li");
+    item.className = `trust-person${level[person.id] ? " known" : ""}`;
+    item.innerHTML = `
+      <span class="role-avatar">${escapeHtml(person.name[0])}</span>
+      <div><strong>${escapeHtml(person.name)}</strong> ${review}<br><small>${escapeHtml(why)}${
+        simple ? "" : ` Level ${level[person.id]}.`
+      }</small></div>
+    `;
+    if (mine) item.append(trustControl(person, simple));
+    list.append(item);
+  }
+  if (focused) list.querySelector(`[data-person="${focused}"]`)?.focus();
+
+  const { good, problem } = weighReviews(level, state.designKey, viewer);
+  const whose = mine ? "The people you trust" : `The people ${personName(viewer)} trusts`;
+  const verdict =
+    good + problem === 0
+      ? mine ? "You have not chosen anyone yet, so no opinion counts for you." : "No opinion counts from here."
+      : good === problem
+        ? `${whose} are split.`
+        : `${whose} mostly say ${good > problem ? "it is fine" : "there is a problem"}.`;
+  setText($("trust-result"), simple || good + problem === 0 ? verdict : `${verdict} Fine ${good}, problem ${problem}.`);
+}
+
+// Simple: one button. Advanced and Expert: how much, from 0 to 4.
+function trustControl(person, simple) {
+  const value = state.trust[person.id] || 0;
+  const control = document.createElement(simple ? "button" : "select");
+  control.dataset.person = person.id;
+  if (simple) {
+    control.type = "button";
+    control.className = `button small${value ? " primary" : ""}`;
+    control.textContent = value ? "I trust them" : "Trust";
+    control.setAttribute("aria-pressed", String(value > 0));
+    control.setAttribute("aria-label", `Trust ${person.name}`);
+    control.addEventListener("click", () => setTrust(person.id, value ? 0 : TRUST_WORDS.length - 1));
+  } else {
+    control.setAttribute("aria-label", `How much you trust ${person.name}`);
+    TRUST_WORDS.forEach((word, index) => control.append(new Option(`${index} · ${word}`, index, false, index === value)));
+    control.addEventListener("change", () => setTrust(person.id, Number(control.value)));
+  }
+  return control;
+}
+
+function setTrust(id, value) {
+  if (value) state.trust[id] = value;
+  else delete state.trust[id];
+  saved.set(TRUST_KEY, JSON.stringify(state.trust));
+  renderTrust();
 }
 
 function renderHeader() {
@@ -683,6 +825,8 @@ function updateControls() {
   $("run").textContent = state.running ? "Pause" : state.sim.done ? "Re-run" : "Run";
   $("run").disabled = false;
   $("alternate").disabled = state.running;
+  $("story-play").textContent = state.running ? "Pause" : state.sim.done ? "Play again" : "Play";
+  $("story-fix").hidden = state.designKey === "safe";
   $("apply-safe").disabled = state.designKey === "safe";
   $("apply-safe").textContent = state.designKey === "safe" ? "Safe pattern active" : "Apply safe pattern";
 }
@@ -730,6 +874,17 @@ function bindEvents() {
   document.querySelectorAll("[data-design]").forEach((button) => {
     button.addEventListener("click", () => selectDesign(button.dataset.design));
   });
+  $("trust-viewer").append(...[{ id: YOU }, ...PEOPLE].map(({ id }) => new Option(personName(id), id)));
+  $("trust-viewer").addEventListener("change", (event) => {
+    state.trustViewer = event.target.value;
+    renderTrust();
+  });
+  $("story-play").addEventListener("click", run);
+  $("story-fix").addEventListener("click", () => {
+    selectDesign("safe");
+    run();
+  });
+  $("story-restart").addEventListener("click", () => selectDesign("faulty"));
   $("step").addEventListener("click", step);
   $("run").addEventListener("click", run);
   $("reset").addEventListener("click", resetSimulation);
@@ -754,6 +909,7 @@ async function loadJSON(path) {
 }
 
 async function init() {
+  renderLevel();
   try {
     const [primitives, booking, faulty, safe, sources] = await Promise.all([
       loadJSON("./data/primitives.json"),

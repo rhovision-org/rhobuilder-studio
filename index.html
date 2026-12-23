@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-level="simple">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -15,22 +15,39 @@
         <span class="brand-mark">ρ</span>
         <span class="brand-copy">
           <strong>Visual RhoBuilder</strong>
-          <small>visual dependency &amp; race workbench</small>
+          <small data-level-min="advanced">visual dependency &amp; race workbench</small>
         </span>
       </a>
       <div class="top-meta">
-        <span class="status-pill"><span class="status-dot"></span> Offline model</span>
-        <span class="pill">No wallet</span>
-        <span class="pill">No chain writes</span>
+        <div class="mode-switch level-switch" id="level-switch" role="group" aria-label="Level of detail"></div>
+        <span class="status-pill" data-level-min="advanced"><span class="status-dot"></span> Offline model</span>
+        <span class="pill" data-level-min="advanced">No wallet</span>
+        <span class="pill" data-level-min="advanced">No chain writes</span>
         <a class="button small issue-link" id="add-issue" target="_blank" rel="noopener"
           href="https://github.com/rhovision-org/visual-rhobuilder/issues/new?title=Demo%201%20feedback">Add an issue</a>
-        <a class="text-link" href="./cooperation.html">Ride commitment recovery</a>
-        <a class="text-link" href="https://github.com/rhovision-org/rhobuilder/issues/19">Issue #19</a>
+        <a class="text-link" data-level-min="advanced" href="./cooperation.html">Ride commitment recovery</a>
+        <a class="text-link" data-level-min="expert" href="https://github.com/rhovision-org/rhobuilder/issues/19">Issue #19</a>
       </div>
     </header>
 
     <main>
-      <section class="hero">
+      <section class="panel story" data-level-max="simple" aria-labelledby="story-title">
+        <h1 id="story-title">Two guests. One seat.</h1>
+        <div class="story-scene" id="story-scene" aria-hidden="true">
+          <span class="story-guest" id="story-A">A</span>
+          <span class="story-seat" id="story-seat">1 seat</span>
+          <span class="story-guest" id="story-B">B</span>
+        </div>
+        <p class="story-text" id="story-text" role="status" aria-live="polite"></p>
+        <div class="story-actions">
+          <button class="button primary" id="story-play" type="button">Play</button>
+          <button class="button" id="story-fix" type="button">Make it fair</button>
+          <button class="button ghost" id="story-restart" type="button">Start again</button>
+        </div>
+        <p class="panel-note">This is a pretend run in your browser. No real seat is booked.</p>
+      </section>
+
+      <section class="hero" data-level-min="advanced">
         <div class="hero-copy">
           <p class="eyebrow">DEMO v0.1 · BOOKING WITNESS</p>
           <h1>See the race.<br><span>Apply the safe pattern.</span></h1>
@@ -47,8 +64,8 @@
         </div>
       </section>
 
-      <div class="workspace">
-        <aside class="panel palette" aria-labelledby="palette-title">
+      <div class="workspace" data-level-min="advanced">
+        <aside class="panel palette" data-level-min="expert" aria-labelledby="palette-title">
           <div class="panel-head">
             <div>
               <p class="kicker">UPSTREAM SEAM</p>
@@ -87,8 +104,8 @@
           </div>
 
           <div class="canvas-footer">
-            <div class="legend" id="edge-legend" aria-label="Edge filters"></div>
-            <p class="canvas-hint">Click a node to inspect its role. Edge filters are local to this view.</p>
+            <div class="legend" id="edge-legend" data-level-min="expert" aria-label="Edge filters"></div>
+            <p class="canvas-hint">Click a node to inspect its role.<span data-level-min="expert"> Edge filters are local to this view.</span></p>
           </div>
         </section>
 
@@ -102,11 +119,11 @@
           </div>
           <div class="race-list" id="race-list"></div>
           <div class="invariants" id="invariants"></div>
-          <div class="primitive-detail" id="primitive-detail">
+          <div class="primitive-detail" id="primitive-detail" data-level-min="expert">
             <h3>Selected primitive</h3>
             <p class="muted">Choose a component in the palette to inspect its pinned metadata.</p>
           </div>
-          <div class="gate-list" aria-label="Demo gate alignment">
+          <div class="gate-list" data-level-min="expert" aria-label="Demo gate alignment">
             <h3>Demo gates</h3>
             <div class="gate-chips">
               <span class="gate pass" title="Wallet-free design: no keys or chain access">A01</span>
@@ -122,7 +139,7 @@
         </aside>
       </div>
 
-      <section class="panel simulator" aria-labelledby="simulator-title">
+      <section class="panel simulator" data-level-min="advanced" aria-labelledby="simulator-title">
         <div class="panel-head simulator-head">
           <div>
             <p class="kicker">OFFLINE SIMULATOR</p>
@@ -171,6 +188,26 @@
             <li class="trace-empty">Step the model to produce a trace.</li>
           </ol>
         </div>
+      </section>
+
+      <section class="panel trust" aria-labelledby="trust-title">
+        <div class="panel-head">
+          <div>
+            <p class="kicker" data-level-min="advanced">FREETRUST · FREEDOM TO TRUST</p>
+            <h2 id="trust-title">Who do you trust to check this?</h2>
+            <p class="caption">You choose. Nobody is chosen for you, and trust passes on through the people you pick,
+              getting smaller each time.</p>
+          </div>
+          <label class="trust-viewer" data-level-min="expert">See it as
+            <select id="trust-viewer"></select>
+          </label>
+        </div>
+        <ul class="trust-list" id="trust-list"></ul>
+        <p class="trust-result" id="trust-result" role="status" aria-live="polite"></p>
+        <p class="panel-note">These are made-up people. Your choices stay in this browser. Opinions never change
+          what the test run shows.<span data-level-min="expert"> Rule: level = min(rating, rater's level − 1), root = 5,
+          as in quantum-os <code>trustLevels</code> and rholo <code>rho:gov:trustLevels</code>, with the viewer as the
+          only root. No identities, signatures or censure here.</span></p>
       </section>
     </main>
 
