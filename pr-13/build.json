@@ -1,8 +1,8 @@
 {
   "name": "visual-rhobuilder",
   "version": "0.1.0",
-  "commit": "24406cc7fa7359bc09a2651af95ef6b340abf452",
-  "builtAt": "2026-12-23T20:20:05.868Z",
+  "commit": "9e36f6ee24cc5dc2b04591fa5dd23d98ded71be9",
+  "builtAt": "2026-12-23T20:23:48.423Z",
   "entry": "index.html",
   "files": [
     {
@@ -82,13 +82,13 @@
     },
     {
       "path": "index.html",
-      "bytes": 9858,
-      "sha256": "2d2f7a11a191b57cc5b334ef64a09065271de48cff9243758889f00e6b3a7c1a"
+      "bytes": 12595,
+      "sha256": "789df5b6ee189f84a3251c15ef4ccaae0f2b8a55a3abe5461415fb8e87a73fa9"
     },
     {
       "path": "src/app.js",
-      "bytes": 27322,
-      "sha256": "2d05072b892c0edebf78ee8f2e39337af99b3fd66ab06200bd39e2c2a7716517"
+      "bytes": 33519,
+      "sha256": "b8b32fc66172f6cc547be63883cae1b902bc50f34ce7704ced2215a8bf480931"
     },
     {
       "path": "src/cooperation-app.js",
@@ -116,14 +116,24 @@
       "sha256": "e9d590ef7217901e0516df0b82ad20e4edfa65de3a279a50dada00a76ccc264c"
     },
     {
+      "path": "src/levels.js",
+      "bytes": 2382,
+      "sha256": "3f265cc1145b4a25541da7a8e88b184b6c009360fe84c233902e7c8a17a5faf1"
+    },
+    {
       "path": "src/simulation.js",
       "bytes": 5597,
       "sha256": "0e6c4dc465a5a0458f389fde419475590d04638fc83cce450bb2a9bfb60cf127"
     },
     {
+      "path": "src/trust.js",
+      "bytes": 3394,
+      "sha256": "83c1c24764a065a889a8eaaf618338cf46c24cfc0336c1f45d2d8c63c4980677"
+    },
+    {
       "path": "styles.css",
-      "bytes": 24013,
-      "sha256": "db27ec72ff04734f0f2d16d0740933e83fe4231348036fc9699566e300555a02"
+      "bytes": 27422,
+      "sha256": "d94e4d1a31e349439871c77c4ca5df935dfa41779e529a69b01e6a3f57a7b58b"
     }
   ]
 }
