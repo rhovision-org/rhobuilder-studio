@@ -1,8 +1,8 @@
 {
   "name": "visual-rhobuilder",
   "version": "0.1.0",
-  "commit": "9e36f6ee24cc5dc2b04591fa5dd23d98ded71be9",
-  "builtAt": "2026-12-23T20:23:48.423Z",
+  "commit": "7b8f6b02aafe43219da90446cec1ebe010f32cae",
+  "builtAt": "2026-12-23T21:14:30.888Z",
   "entry": "index.html",
   "files": [
     {
@@ -37,8 +37,8 @@
     },
     {
       "path": "data/faulty-booking.json",
-      "bytes": 6723,
-      "sha256": "221f9a08c4a63ad3d777b37304c76f302f39eb3df5942d7520619724ec613281"
+      "bytes": 4740,
+      "sha256": "47bf6b00db975df12b428f9b0246dd3e2232da17d0ab01f24f870f6e45cc516b"
     },
     {
       "path": "data/primitives.json",
@@ -47,8 +47,8 @@
     },
     {
       "path": "data/safe-booking.json",
-      "bytes": 7892,
-      "sha256": "c0c0450cf1884a36184dcb05b8848042c25b2b5bedc1bd6e2939667d2fc54de3"
+      "bytes": 4164,
+      "sha256": "c9d58207daaf1285c508631f91f7feafd820c5afe551f440221e086862b853e9"
     },
     {
       "path": "data/SOURCES.json",
@@ -56,19 +56,19 @@
       "sha256": "b54620467f46e64d7f8f3c7d8ea983359cf65e8e42a4ebc6deeb8cc9240b031b"
     },
     {
-      "path": "design.html",
-      "bytes": 4278,
-      "sha256": "413e4eed6a6c91f3d2f7cf8f1a3fa7c9b9a6a9c740abb34a18aad124c144075b"
+      "path": "data/ticket-sale.json",
+      "bytes": 4190,
+      "sha256": "fc84a682175903d818d108643c4061fc70954cf06cc4619e8c2469749f7067d4"
     },
     {
-      "path": "designer.css",
-      "bytes": 6312,
-      "sha256": "677cf6ca5f9eeacc8e5bd222d426fc92199bf9f22a753f1faf0ab0f223beb126"
+      "path": "design.html",
+      "bytes": 334,
+      "sha256": "3d04a84bdaf8a76431907012f682cb3467512f3c2ad53b58201952306144f6df"
     },
     {
       "path": "docs/demo.png",
-      "bytes": 982864,
-      "sha256": "1cb7b08edd4ecb468b185b4474e8e84db267595a5f0f334c07ab364027328566"
+      "bytes": 1008447,
+      "sha256": "1dc563223fc56ee55a82617a4098ea2b6efbeec2409b9ad0e8163acb5da2d342"
     },
     {
       "path": "engine/engine.wasm",
@@ -82,13 +82,13 @@
     },
     {
       "path": "index.html",
-      "bytes": 12595,
-      "sha256": "789df5b6ee189f84a3251c15ef4ccaae0f2b8a55a3abe5461415fb8e87a73fa9"
+      "bytes": 9278,
+      "sha256": "c4e2b1d125eb36443b8e8df26c7df3ba33873843c98287f534f90ac5eb76e5a1"
     },
     {
       "path": "src/app.js",
-      "bytes": 33519,
-      "sha256": "b8b32fc66172f6cc547be63883cae1b902bc50f34ce7704ced2215a8bf480931"
+      "bytes": 55781,
+      "sha256": "9ecf3be688544f545535de9ce8d7d315d553946faaa6a6ffdea041241f27ae00"
     },
     {
       "path": "src/cooperation-app.js",
@@ -102,13 +102,8 @@
     },
     {
       "path": "src/design-model.js",
-      "bytes": 15280,
-      "sha256": "2bb9e10c073a13ffc453ec13d9e6e6c3ae312e176fec2259861fdc6b4de91095"
-    },
-    {
-      "path": "src/designer.js",
-      "bytes": 38263,
-      "sha256": "fa0deb864f7d12e029850b7cf710f2db8460a65f0bace6419bce8de2209a3e18"
+      "bytes": 17234,
+      "sha256": "410fc1bfe79fc870033cc39616ba65cb9af245c7ed90d2aa43a27339f64b91dd"
     },
     {
       "path": "src/engine.js",
@@ -117,13 +112,18 @@
     },
     {
       "path": "src/levels.js",
-      "bytes": 2382,
-      "sha256": "3f265cc1145b4a25541da7a8e88b184b6c009360fe84c233902e7c8a17a5faf1"
+      "bytes": 1158,
+      "sha256": "f9860d1e58a2cb1633d44ba4670990d8eb26092c12f555e1d0b1848f666e64d8"
     },
     {
-      "path": "src/simulation.js",
-      "bytes": 5597,
-      "sha256": "0e6c4dc465a5a0458f389fde419475590d04638fc83cce450bb2a9bfb60cf127"
+      "path": "src/process.js",
+      "bytes": 16375,
+      "sha256": "599887cac843cc7690b288411daa38fb1f6357ed93187ed13d8ed3dcdddf7a6b"
+    },
+    {
+      "path": "src/trust-view.js",
+      "bytes": 4614,
+      "sha256": "dfe1f695db836fe14658af280ea36829452a706ed20ed048cd42c0ed4b972b84"
     },
     {
       "path": "src/trust.js",
@@ -132,8 +132,8 @@
     },
     {
       "path": "styles.css",
-      "bytes": 27422,
-      "sha256": "d94e4d1a31e349439871c77c4ca5df935dfa41779e529a69b01e6a3f57a7b58b"
+      "bytes": 18767,
+      "sha256": "490d90a111ba7d85f36176313d8a37b28ced75e8667b7a81eb10146f665ebc74"
     }
   ]
 }
