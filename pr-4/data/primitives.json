@@ -372,7 +372,7 @@
       ],
       "source": "contracts/src/deploy/22_booking_contract.rho",
       "pinnedCommit": "TBD-review-required",
-      "status": "tested",
+      "status": "unverified",
       "policy": {
         "reuse": "preferred",
         "extension": [
@@ -403,7 +403,7 @@
       ],
       "source": "contracts/src/deploy/14_listing_contract.rho",
       "pinnedCommit": "TBD-review-required",
-      "status": "tested",
+      "status": "unverified",
       "policy": {
         "reuse": "preferred",
         "extension": [
@@ -435,7 +435,7 @@
       ],
       "source": "contracts/src/deploy/10_publication.rho",
       "pinnedCommit": "TBD-review-required",
-      "status": "tested",
+      "status": "unverified",
       "policy": {
         "reuse": "preferred",
         "extension": [
@@ -467,7 +467,7 @@
       ],
       "source": "contracts/src/deploy/21_commission_escrow.rho",
       "pinnedCommit": "TBD-review-required",
-      "status": "tested",
+      "status": "unverified",
       "policy": {
         "reuse": "preferred",
         "extension": [
@@ -499,7 +499,7 @@
       ],
       "source": "contracts/rholo/src/deploy/00_bridge.rho",
       "pinnedCommit": "TBD-review-required",
-      "status": "tested",
+      "status": "unverified",
       "policy": {
         "reuse": "preferred",
         "extension": [

@@ -69,7 +69,7 @@ function currentDesign() {
 
 function issueUrl() {
   const design = currentDesign();
-  if (!design) return "https://github.com/rhovision-org/rhobuilder-studio/issues/new?title=Demo%201%20feedback";
+  if (!design) return "https://github.com/rhovision-org/visual-rhobuilder/issues/new?title=Demo%201%20feedback";
   const params = new URLSearchParams({
     title: `Demo 1 feedback: ${design.studio.title}`,
     body: [
@@ -83,7 +83,7 @@ function issueUrl() {
       "",
     ].join("\n"),
   });
-  return `https://github.com/rhovision-org/rhobuilder-studio/issues/new?${params.toString()}`;
+  return `https://github.com/rhovision-org/visual-rhobuilder/issues/new?${params.toString()}`;
 }
 
 function updateIssueLinks() {

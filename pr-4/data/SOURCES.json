@@ -2,13 +2,13 @@
   "schema": "rhobuilder-studio/sources-v1",
   "upstream": {
     "repository": "https://github.com/rhovision-org/rhobuilder",
-    "commit": "157e91ae5355b76b08c4bb12d695570f8099069b",
-    "retrievedAt": "2026-12-11"
+    "commit": "b569065b598c4a5ca1c098b46365203ec0e864ee",
+    "retrievedAt": "2026-12-23"
   },
   "vendored": {
     "primitives.json": {
       "upstreamPath": "registry/primitives.json",
-      "sha256": "9f8fd52a12611df68d3c5eb71fa33fa26051a7a15649dfba3bfec2acecfeadb6",
+      "sha256": "f1b3f046128bc88abddaecb8e4095c13db992ff2ecdef67d516fe4387b9186e2",
       "usage": "component palette and pinned registry metadata"
     },
     "booking.json": {
