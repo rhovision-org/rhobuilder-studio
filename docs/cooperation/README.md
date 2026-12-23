@@ -4,7 +4,7 @@ Alice publishes a ride need on Playground. Bob offers a ride on Testnet. Alice a
 
 ## Reproduce
 
-Use Node 24 or newer. From the Studio checkout:
+Use Node 24 or newer (the supported runtime, matching CI). The HTTP owner harness uses the built-in `node:sqlite` module, unavailable on older Node releases. From the Studio checkout:
 
 ```sh
 npm run build
@@ -38,7 +38,7 @@ The runner starts two loopback HTTP owner processes, each with a separate SQLite
 
 The design pins one interaction. Its ID binds the origin genesis, shard, contract, creator and nonce. Each logical operation adds its step name. The model owner retains the first receipt for that key across retries and validates the full intent and writer role. A receipt includes a distinct attempt-specific deploy ID and inclusion block ID. The model finality witness binds the owner, operation, deploy, inclusion block and successful outcome. The client follows qualified logical references, checks receipt fields against the design, and reads both authoritative model inventories before offering a write. No digest comparison, protocol signature or consensus proof is performed.
 
-Each owner serializes its own writes and checks its local predecessors. Cross-owner predecessor checks are client-side. A caller bypassing the client can leave inconsistent records across owners; the verifier withholds closure. There is no distributed transaction. The observation challenge detects a response from an earlier request. Freshness still assumes an honest owner serving its current complete ledger; a newly labelled stale snapshot, rollback or collusion is outside this model.
+Each owner serializes its own writes and checks its finalized local predecessors. Cross-owner predecessor checks occur during read-side reconciliation, not atomically at owner submission. An out-of-order cross-owner inventory can persist in the model ledgers; reconciliation reports a conflict and withholds both client-driven advancement and closure. The ordinary walkthrough has no automatic conflict repair. Reset clears the disposable model ledgers, not a production ledger. If missing predecessors are later supplied and finalized, a consistent inventory may become readable again; this does not establish historical execution order. There is no distributed transaction or independently verified cross-network causal-finality proof. The observation challenge detects a response from an earlier request. Freshness still assumes an honest owner serving its current complete ledger; a newly labelled stale snapshot, rollback or collusion is outside this model.
 
 Browser owner storage uses two IndexedDB databases under the same origin. Reloading exercises client replacement; clearing site data also deletes both simulated owners. The HTTP test exercises separate processes and restart from disk on one host. The fixture supplies model roles, contract identifiers, genesis identifiers, inclusion and finality. A submitted write has no successful client outcome until execution or recovery supplies a receipt. The fixture does not model a real node’s mempool, independent validator sets, admission policy, reorgs, signatures or network-specific finality thresholds.
 
@@ -46,7 +46,7 @@ Browser owner storage uses two IndexedDB databases under the same origin. Reload
 
 | Source and criterion | Status | Evidence or open condition |
 | --- | --- | --- |
-| [RhoBuilder #22](https://github.com/rhovision-org/rhobuilder/issues/22), six-row Studio replay and lost reply | PASS | [Design export](../../data/cooperation/design.json), [replay inputs](../../data/cooperation/replays.json), [expected parity rows](../../data/cooperation/expected-trace.json), [observed recovery](lost-reply.json). |
+| [RhoBuilder #22](https://github.com/rhovision-org/rhobuilder/issues/22), six-row Visual RhoBuilder replay and lost reply | PASS | [Design export](../../data/cooperation/design.json), [replay inputs](../../data/cooperation/replays.json), [expected parity rows](../../data/cooperation/expected-trace.json), [observed recovery](lost-reply.json). |
 | #22, unmodified export through the upstream design checker | PASS | [Raw CLI output](rhobuilder-check.json). Default validation and reuse gates pass. The reuse checker warns that the protected-domain classifier cannot classify the custom workflow. The Lean obligation for `ride-workflow` is owed. |
 | #22, equivalent execution in RhoBuilder | NOT OBSERVED | The checker consumes the export. An independent integration replay has not been observed. The expected rows include actor, destination, operation ID and predecessor for comparison. |
 | [Rholo #686](https://github.com/rhovision-org/rholo/issues/686), G4/G6/G7/G8/G11 model counterparts | PASS | Six linked steps, clean-client reads, post-commit disconnect, owner outage/restart, withheld closure. These results apply to the model owners. |
@@ -59,22 +59,22 @@ Browser owner storage uses two IndexedDB databases under the same origin. Reload
 
 Upstream CLI source: [`c7f04f341cf296c837208912ade2ae7d621e152e`](https://github.com/rhovision-org/rhobuilder/commit/c7f04f341cf296c837208912ade2ae7d621e152e). Export SHA-256: `97c64507918cc7a41001914f539c40a4798b2cfae5f3a175f2ed211df4c21f54`.
 
-From that upstream checkout, using the absolute path to the downloaded Studio export:
+From that upstream checkout, using the absolute path to the downloaded Visual RhoBuilder export:
 
 ```sh
 cargo build --locked -p rhobuilder-cli
 target/debug/rhobuilder --json design check --path /absolute/path/to/design.json
 ```
 
-Studio runs independently of the upstream checkout and CLI. The comparison uses the registry at the pinned upstream commit.
+Visual RhoBuilder runs independently of the upstream checkout and CLI. The comparison uses the registry at the pinned upstream commit.
 
-Evidence was captured at Studio implementation commit `d0f8099993bf4d87d94f8aff72ae410b4d399ecd`. The full Node suite passed 35/35, including the 16 existing Studio tests. The browser check passed against the built artifact in Chromium 156. The pinned upstream CLI was built with `--locked` using rustc 1.99.1 on aarch64 Android. No live Rholo transaction was submitted.
+Evidence was captured at Visual RhoBuilder implementation commit `d0f8099993bf4d87d94f8aff72ae410b4d399ecd`. The full Node suite passed 35/35, including the 16 existing tests. The browser check passed against the built artifact in Chromium 156. The pinned upstream CLI was built with `--locked` using rustc 1.99.1 on aarch64 Android. No live Rholo transaction was submitted.
 
 ## Supplemental model checks and live readiness
 
 The independent finite-state oracle in `tests/cooperation-model.test.mjs` compares the actual reconciliation function against every one of the 4,096 combinations of absent, incomplete, executed and finalized records. It verifies that only the fully finalized inventory closes, that later records cannot bypass a missing or incomplete predecessor, that pending observations never authorize the next operation, and that reconciliation does not mutate owner inventories. A separate test checks first-receipt preservation for all six operations across retry and finalization.
 
-The standalone [Lean package](../../formal/lean/StudioRide/README.md) models owner-local receipt preservation and the finality gate. Its proof build and axiom audit run separately in Studio CI. Until that build succeeds and the upstream obligation and implementation correspondence are reviewed, the design's `ride-workflow` obligation remains **owed**. This is not a Rholang refinement or independent RhoBuilder runtime replay.
+The standalone [Lean package](../../formal/lean/StudioRide/README.md) models owner-local receipt preservation and the finality gate. Its proof build and axiom audit run separately in Visual RhoBuilder CI. Until that build succeeds and the upstream obligation and implementation correspondence are reviewed, the design's `ride-workflow` obligation remains **owed**. This is not a Rholang refinement or independent RhoBuilder runtime replay.
 
 For a public read-only preflight, run:
 
