@@ -1,0 +1,300 @@
+{
+  "schema": "rhobuilder.design/v1",
+  "studio": {
+    "id": "faulty-booking",
+    "title": "Faulty check-then-act booking",
+    "caption": "Both guests read slot-42 as free before either reserves it.",
+    "derivedFrom": "booking.json",
+    "modelVersion": "studio.demo/v1"
+  },
+  "app": {
+    "name": "Bookable Service — faulty witness",
+    "slug": "bookable-service-faulty",
+    "summary": "A deliberately unsafe check-then-act booking model used to make R-002 visible.",
+    "networks": [
+      "devnet",
+      "testnet"
+    ]
+  },
+  "uniqueValue": "Visualizes a stale read that lets two guests reserve one capacity slot.",
+  "actors": [
+    {
+      "id": "guestA",
+      "label": "Guest A",
+      "capabilities": [
+        "book"
+      ]
+    },
+    {
+      "id": "guestB",
+      "label": "Guest B",
+      "capabilities": [
+        "book"
+      ]
+    },
+    {
+      "id": "provider",
+      "label": "Provider",
+      "capabilities": [
+        "confirm",
+        "settle"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "slot",
+      "label": "slot-42",
+      "owner": "app",
+      "capacity": 1
+    }
+  ],
+  "components": [
+    {
+      "id": "booking",
+      "tag": "reuse",
+      "primitive": "rshare.booking",
+      "adapter": "booking-adapter.rho"
+    },
+    {
+      "id": "payments",
+      "tag": "reuse",
+      "primitive": "rcash.account-factory",
+      "adapter": "40_payments.rho"
+    }
+  ],
+  "graph": {
+    "vertices": [
+      {
+        "id": "guestA",
+        "label": "Guest A",
+        "kind": "actor",
+        "x": 100,
+        "y": 90
+      },
+      {
+        "id": "guestB",
+        "label": "Guest B",
+        "kind": "actor",
+        "x": 100,
+        "y": 260
+      },
+      {
+        "id": "checkA",
+        "label": "check capacity",
+        "kind": "check",
+        "x": 300,
+        "y": 90
+      },
+      {
+        "id": "checkB",
+        "label": "check capacity",
+        "kind": "check",
+        "x": 300,
+        "y": 260
+      },
+      {
+        "id": "slot",
+        "label": "slot-42\ncapacity = 1",
+        "kind": "resource",
+        "x": 540,
+        "y": 175
+      },
+      {
+        "id": "reserveA",
+        "label": "reserve A",
+        "kind": "effect",
+        "x": 760,
+        "y": 90
+      },
+      {
+        "id": "reserveB",
+        "label": "reserve B",
+        "kind": "effect",
+        "x": 760,
+        "y": 260
+      },
+      {
+        "id": "booking",
+        "label": "rshare.booking",
+        "kind": "primitive",
+        "x": 930,
+        "y": 175,
+        "primitive": "rshare.booking"
+      },
+      {
+        "id": "provider",
+        "label": "Provider",
+        "kind": "actor",
+        "x": 540,
+        "y": 430
+      }
+    ],
+    "edges": [
+      {
+        "id": "a-requests",
+        "from": "guestA",
+        "to": "checkA",
+        "kind": "causal",
+        "label": "requests"
+      },
+      {
+        "id": "b-requests",
+        "from": "guestB",
+        "to": "checkB",
+        "kind": "causal",
+        "label": "requests"
+      },
+      {
+        "id": "a-reads",
+        "from": "checkA",
+        "to": "slot",
+        "kind": "resource",
+        "label": "reads free"
+      },
+      {
+        "id": "b-reads",
+        "from": "checkB",
+        "to": "slot",
+        "kind": "resource",
+        "label": "reads free"
+      },
+      {
+        "id": "a-proceeds",
+        "from": "checkA",
+        "to": "reserveA",
+        "kind": "causal",
+        "label": "proceeds"
+      },
+      {
+        "id": "b-proceeds",
+        "from": "checkB",
+        "to": "reserveB",
+        "kind": "causal",
+        "label": "proceeds"
+      },
+      {
+        "id": "a-writes",
+        "from": "reserveA",
+        "to": "slot",
+        "kind": "exclusion",
+        "label": "writes 0"
+      },
+      {
+        "id": "b-writes",
+        "from": "reserveB",
+        "to": "slot",
+        "kind": "exclusion",
+        "label": "writes −1"
+      },
+      {
+        "id": "a-hold",
+        "from": "reserveA",
+        "to": "booking",
+        "kind": "data",
+        "label": "hold(A)"
+      },
+      {
+        "id": "b-hold",
+        "from": "reserveB",
+        "to": "booking",
+        "kind": "data",
+        "label": "hold(B)"
+      },
+      {
+        "id": "provider-authority",
+        "from": "provider",
+        "to": "booking",
+        "kind": "authority",
+        "label": "service authority"
+      }
+    ]
+  },
+  "races": [
+    {
+      "id": "R-001",
+      "title": "Competing holds",
+      "classification": "controlled contention",
+      "severity": "expected",
+      "summary": "Two guests want slot-42. Exactly one winner is acceptable; the loser must be refused.",
+      "resolution": "Owner-mediated acquisition or a reviewed allocator chooses one winner.",
+      "edges": [
+        "a-reads",
+        "b-reads"
+      ]
+    },
+    {
+      "id": "R-002",
+      "title": "Stale check-then-act",
+      "classification": "confirmed defect",
+      "severity": "violation",
+      "summary": "Both guests read capacity 1 before either writes. Both reservations are accepted.",
+      "violates": "capacity <= 1",
+      "witness": "A.check → B.check → A.reserve → B.reserve",
+      "repair": "Apply the owner-mediated booking pattern.",
+      "edges": [
+        "a-reads",
+        "b-reads",
+        "a-writes",
+        "b-writes"
+      ]
+    }
+  ],
+  "invariants": [
+    {
+      "id": "capacity",
+      "label": "capacity <= 1",
+      "kind": "safety",
+      "description": "A single slot may never hold more than one reservation."
+    },
+    {
+      "id": "single-winner",
+      "label": "one winner per slot",
+      "kind": "safety",
+      "description": "At most one guest may hold a confirmed reservation for slot-42."
+    }
+  ],
+  "simulation": {
+    "mode": "check-then-act",
+    "schedules": {
+      "A-first": [
+        "A.check",
+        "B.check",
+        "A.reserve",
+        "B.reserve"
+      ],
+      "B-first": [
+        "B.check",
+        "A.check",
+        "B.reserve",
+        "A.reserve"
+      ]
+    },
+    "events": {
+      "A.check": {
+        "actor": "A",
+        "kind": "check",
+        "label": "Guest A reads capacity 1 (free)",
+        "trace": "A reads slot-42 as free"
+      },
+      "B.check": {
+        "actor": "B",
+        "kind": "check",
+        "label": "Guest B reads capacity 1 (free)",
+        "trace": "B reads slot-42 as free"
+      },
+      "A.reserve": {
+        "actor": "A",
+        "kind": "reserve",
+        "label": "Guest A reserves without rechecking",
+        "trace": "A writes a reservation"
+      },
+      "B.reserve": {
+        "actor": "B",
+        "kind": "reserve",
+        "label": "Guest B reserves without rechecking",
+        "trace": "B writes a reservation"
+      }
+    }
+  }
+}
