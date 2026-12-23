@@ -724,3 +724,6 @@ code {
 .ride li { margin-block: .5rem; }
 .ride pre { overflow: auto; max-height: 24rem; }
 .ride summary { cursor: pointer; }
+
+.trust .panel-head { flex-wrap: wrap; }
+.trust-viewer, .trust-viewer select { max-width: 100%; min-width: 0; }

@@ -8,12 +8,14 @@ import {
 } from "./simulation.js";
 import { LEVELS, LEVEL_KEY, chooseLevel, story } from "./levels.js";
 import {
+  GROUPS,
   PEOPLE,
   SAMPLE_RATINGS,
   TRUST_KEY,
   TRUST_WORDS,
   YOU,
   parseChoices,
+  rootsOf,
   trustLevels,
   trustedThrough,
   weighReviews,
@@ -192,7 +194,7 @@ function setLevel(level) {
   const url = new URL(window.location.href);
   url.searchParams.delete("level");
   window.history.replaceState(null, "", url);
-  if (level !== "expert") state.trustViewer = $("trust-viewer").value = YOU; // the viewer picker is Expert-only
+  if (level === "simple") state.trustViewer = $("trust-viewer").value = YOU; // Simple has no viewer picker
   renderLevel();
   if (state.sim) renderAll();
 }
@@ -311,7 +313,9 @@ function personName(id) {
 function renderTrust() {
   const viewer = state.trustViewer;
   const ratings = { ...SAMPLE_RATINGS, [YOU]: state.trust };
-  const level = trustLevels(ratings, [viewer]);
+  const roots = rootsOf(viewer);
+  const together = roots.length > 1;
+  const level = trustLevels(ratings, roots);
   const mine = viewer === YOU;
   const simple = state.level === "simple";
   const list = $("trust-list");
@@ -321,8 +325,11 @@ function renderTrust() {
   for (const person of PEOPLE) {
     if (person.id === viewer) continue;
     const through = trustedThrough(ratings, level, person.id);
-    const why =
-      through === null
+    const why = together
+      ? roots.includes(person.id)
+        ? "A member."
+        : through === null ? "No member has a link to them." : `Trusted through ${personName(through)}.`
+      : through === null
         ? mine ? "You have no link to them." : `${personName(viewer)} has no link to them.`
         : through === viewer
           ? mine ? "You chose them." : `${personName(viewer)} chose them.`
@@ -342,7 +349,7 @@ function renderTrust() {
   if (focused) list.querySelector(`[data-person="${focused}"]`)?.focus();
 
   const { good, problem } = weighReviews(level, state.designKey, viewer);
-  const whose = mine ? "The people you trust" : `The people ${personName(viewer)} trusts`;
+  const whose = mine ? "The people you trust" : together ? "The people trusted here" : `The people ${personName(viewer)} trusts`;
   const verdict =
     good + problem === 0
       ? mine ? "You have not chosen anyone yet, so no opinion counts for you." : "No opinion counts from here."
@@ -874,7 +881,7 @@ function bindEvents() {
   document.querySelectorAll("[data-design]").forEach((button) => {
     button.addEventListener("click", () => selectDesign(button.dataset.design));
   });
-  $("trust-viewer").append(...[{ id: YOU }, ...PEOPLE].map(({ id }) => new Option(personName(id), id)));
+  $("trust-viewer").append(...[{ id: YOU }, ...GROUPS, ...PEOPLE].map(({ id, name }) => new Option(name ?? personName(id), id)));
   $("trust-viewer").addEventListener("change", (event) => {
     state.trustViewer = event.target.value;
     renderTrust();

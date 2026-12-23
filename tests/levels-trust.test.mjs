@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { LEVELS, chooseLevel, story } from "../src/levels.js";
 import {
-  PEOPLE, SAMPLE_RATINGS, YOU, parseChoices, trustLevels, trustedThrough, weighReviews,
+  PEOPLE, SAMPLE_RATINGS, YOU, parseChoices, rootsOf, trustLevels, trustedThrough, weighReviews,
 } from "../src/trust.js";
 import { advance, createSimulation, runAll } from "../src/simulation.js";
 
@@ -44,11 +44,19 @@ test("nobody is trusted until you choose someone", () => {
 test("trust falls by at least one at every step and can be explained", () => {
   const ratings = { ...SAMPLE_RATINGS, [YOU]: { maya: 4 } };
   const level = trustLevels(ratings, [YOU]);
-  assert.deepEqual(level, { you: 5, maya: 4, ines: 3, theo: 2, kofi: 1, rosa: 0 });
+  assert.deepEqual(level, { you: 5, maya: 4, ines: 3, theo: 2, kofi: 1, scan: 0 });
   assert.equal(trustedThrough(ratings, level, "ines"), "maya");
   assert.equal(trustedThrough(ratings, level, "kofi"), "theo");
-  assert.equal(trustedThrough(ratings, level, "rosa"), null);
+  assert.equal(trustedThrough(ratings, level, "scan"), null);
   assert.deepEqual(weighReviews(level, "faulty", YOU), { good: 3, problem: 7 });
+});
+
+test("the same ratings read as personal, group and association trust", () => {
+  const ratings = { ...SAMPLE_RATINGS, [YOU]: { scan: 1 } };
+  assert.deepEqual(trustLevels(ratings, rootsOf(YOU)), { you: 5, scan: 1, ines: 0, maya: 0, theo: 0, kofi: 0 });
+  assert.deepEqual(trustLevels(ratings, rootsOf("group")), { you: 5, ines: 5, maya: 4, theo: 2, kofi: 1, scan: 1 });
+  assert.deepEqual(trustLevels(ratings, rootsOf("association")), { you: 5, ines: 5, kofi: 5, maya: 4, theo: 4, scan: 1 });
+  assert.deepEqual(rootsOf("kofi"), ["kofi"]);
 });
 
 test("strangers cannot lift each other, and a forged rating is capped", () => {

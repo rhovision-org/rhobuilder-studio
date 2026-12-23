@@ -2,9 +2,10 @@
 //
 // The rule is quantum-os `trustLevels` (packages/browser/src/gov.ts), phase 1,
 // which rholo also ships as `rho:gov:trustLevels`: a root has level 5, and a
-// rating passes on at most one level less than the rater's own. In a group the
-// roots are its admins. Here the root is whoever is looking, so no leader is
-// chosen for you. Censure is not modelled.
+// rating passes on at most one level less than the rater's own. Trust starts
+// when a person or a bot rates another. The roots grow with the scale: one
+// person, then a group's members, then the members of an association's groups.
+// Censure is not modelled.
 //
 // Sample people and local choices only: no identity, signature or network.
 
@@ -18,17 +19,25 @@ export const PEOPLE = [
   { id: "theo", name: "Theo", reviews: { faulty: "good", safe: "good" } },
   { id: "ines", name: "Ines", reviews: { faulty: "problem", safe: "good" } },
   { id: "kofi", name: "Kofi", reviews: { faulty: "good", safe: "problem" } },
-  { id: "rosa", name: "Rosa", reviews: { faulty: "good", safe: "problem" } },
+  { id: "scan", name: "Scan bot", bot: true, reviews: { faulty: "good", safe: "problem" } },
 ];
 
-// Who the sample people trust. Nobody trusts Rosa, so her ratings reach no one
-// unless you choose her yourself.
+// The same ratings read at a larger scale.
+export const GROUPS = [
+  { id: "group", name: "Your group (you and Ines)", members: [YOU, "ines"] },
+  { id: "association", name: "Your association (your group and Kofi's)", members: [YOU, "ines", "kofi"] },
+];
+
+export const rootsOf = (viewer) => GROUPS.find(({ id }) => id === viewer)?.members ?? [viewer];
+
+// Who the sample people trust. Nobody trusts the bot yet, so its ratings reach
+// no one until somebody chooses it.
 export const SAMPLE_RATINGS = {
   maya: { ines: 4, theo: 2 },
   theo: { ines: 2, kofi: 4 },
   ines: { maya: 4 },
   kofi: { theo: 4 },
-  rosa: { kofi: 4, theo: 4 },
+  scan: { kofi: 4, theo: 4 },
 };
 
 export function trustLevels(ratings, roots) {
