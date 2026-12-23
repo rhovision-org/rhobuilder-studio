@@ -14,14 +14,15 @@
       "id": "neighbour",
       "capabilities": [
         "cast"
-      ]
+      ],
+      "label": "Neighbour"
     },
     {
       "id": "organiser",
       "capabilities": [
-        "open",
         "close"
-      ]
+      ],
+      "label": "Organiser"
     }
   ],
   "resources": [],
@@ -35,7 +36,6 @@
         "rgen.identity-directory"
       ],
       "arms": [
-        "open",
         "cast",
         "close"
       ],
@@ -63,7 +63,6 @@
       "then": "the vote is refused",
       "components": [],
       "arms": [
-        "vote.open",
         "vote.cast",
         "vote.close"
       ]
@@ -96,13 +95,6 @@
         "kind": "call"
       },
       {
-        "id": "organiser-open-vote",
-        "from": "organiser",
-        "to": "vote",
-        "verb": "open",
-        "kind": "call"
-      },
-      {
         "id": "organiser-close-vote",
         "from": "organiser",
         "to": "vote",
@@ -112,14 +104,18 @@
     ]
   },
   "studio": {
+    "id": "village-vote",
+    "title": "Village vote",
+    "caption": "The vote is a new part that answers for itself.",
     "layout": {},
     "logic": {
       "vote": {
+        "setUpBy": "organiser",
         "memory": [
           {
             "name": "open",
             "type": "yesno",
-            "start": false
+            "start": true
           },
           {
             "name": "voters",
@@ -131,34 +127,6 @@
           }
         ],
         "actions": {
-          "open": {
-            "who": "owner",
-            "asks": [],
-            "rules": [
-              {
-                "what": {
-                  "from": "memory",
-                  "name": "voters"
-                },
-                "is": "fewer",
-                "value": {
-                  "from": "fixed",
-                  "value": 1
-                },
-                "otherwise": "this vote has already been held"
-              }
-            ],
-            "steps": [
-              {
-                "do": "set",
-                "memory": "open",
-                "value": {
-                  "from": "fixed",
-                  "value": true
-                }
-              }
-            ]
-          },
           "cast": {
             "who": "anyone",
             "asks": [

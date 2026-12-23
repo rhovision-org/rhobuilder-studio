@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import * as model from "../src/design-model.js";
 import { loadEngine } from "../src/engine.js";
 import * as logic from "../src/logic.js";
+import { callOf, createRun, step } from "../src/process.js";
 import { SETTER, startRun } from "../src/runner.js";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url));
@@ -44,10 +45,9 @@ test("the voting example runs: one vote each, only while it is open", async () =
   const run = await start(voting());
   assert.deepEqual(run.parts, ["vote"]);
   const act = (person, action, choice) => run.act({ person, component: "vote", action, inputs: { choice } });
-  const early = await act("neighbour 1", "cast", "park");
-  assert.deepEqual([early.ok, early.reason], [false, "the vote is not open"]);
-  assert.equal((await act("neighbour 1", "open")).reason, "only the person who set this up can do that");
-  assert.equal((await act(SETTER, "open")).ok, true);
+  for (const person of ["neighbour 1", "organiser 2", SETTER]) {
+    assert.equal((await act(person, "close")).reason, "only the person who set this up can do that");
+  }
 
   const first = await act("neighbour 1", "cast", "park");
   assert.deepEqual(first.before, { open: true, tally: {}, voters: [] });
@@ -59,7 +59,7 @@ test("the voting example runs: one vote each, only while it is open", async () =
   assert.deepEqual(again.after, first.after, "a refusal changes nothing");
 
   assert.deepEqual((await act("neighbour 2", "cast", "park")).after.tally, { park: 2 });
-  assert.equal((await act(SETTER, "close")).ok, true);
+  assert.equal((await act("organiser 1", "close")).ok, true, "the drawing says the organiser sets it up");
   assert.equal((await act("organiser 1", "cast", "park")).reason, "the vote is not open");
 });
 
@@ -133,10 +133,10 @@ test("the contract refuses callers who go around the page", async () => {
     `new rl(\`rho:registry:lookup\`), id(\`rho:rchain:deployerId\`), out(\`rho:rchain:deployId\`), c in { rl!(\`${uri}\`, *c) | for (part <- c) { ${message} } }`, person)).replies;
   const refused = async (message, reason, person) => assert.deepEqual((await send(message, person))[0].tuple, [false, reason], message);
   const before = await send('part!("get", *out)');
-  await refused(`part!("open", "${world.address(SETTER)}", [], *out)`, "no identity");
-  await refused('part!("open", Nil, [], *out)', "no identity");
-  await refused('part!("open", *id, [], *out)', "only the person who set this up can do that");
-  await refused('part!("open", *id, [1], *out)', "unknown action, or the wrong kind of answers", SETTER);
+  await refused(`part!("close", "${world.address(SETTER)}", [], *out)`, "no identity");
+  await refused('part!("close", Nil, [], *out)', "no identity");
+  await refused('part!("close", *id, [], *out)', "only the person who set this up can do that");
+  await refused('part!("close", *id, [1], *out)', "unknown action, or the wrong kind of answers", SETTER);
   await refused('part!("cast", *id, [1], *out)', "unknown action, or the wrong kind of answers");
   await refused('part!("steal", *id, [], *out)', "unknown action, or the wrong kind of answers");
   assert.deepEqual(await send('part!("set", {}, *out)'), [], "the scaffold's open set call is gone");
@@ -191,4 +191,21 @@ test("reading and saving logic changes nothing", () => {
   design.studio.logic.vote.memory = design.studio.logic.vote.memory.map((item) => (item.start === undefined ? { name: item.name, type: item.type } : item));
   assert.deepEqual(design.studio.logic, before);
   assert.equal(logic.sayRule(logic.logicOf(design, "vote"), before.vote.actions.cast, before.vote.actions.cast.rules[1]), "voters does not contain the person asking");
+});
+
+test("the person who sets a part up follows a new name, and is forgotten with that person", () => {
+  const design = voting();
+  model.rename(design, "actor:organiser", "Village clerk");
+  assert.equal(logic.logicOf(design, "vote").setUpBy, "village-clerk");
+  model.remove(design, "actor:village-clerk");
+  assert.equal(logic.logicOf(design, "vote").setUpBy, "");
+});
+
+test("on the graph, whoever is passed the work asks as themselves", () => {
+  const design = voting();
+  design.graph.edges = [
+    { id: "a", from: "neighbour", to: "organiser", verb: "tells" }, { id: "b", from: "organiser", to: "vote", verb: "close" },
+  ];
+  const run = step(createRun(design));
+  assert.deepEqual(callOf(run), { person: "organiser", actor: "organiser", component: "vote", action: "close" });
 });

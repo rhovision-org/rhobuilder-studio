@@ -75,7 +75,10 @@ export async function startRun(input, files, source) {
     deploy(`new ${PRELUDE}, found in { rl!(\`${uris.get(component)}\`, *found) | for (part <- found) { ${send} } }`, person);
   const read = (component) => call(component, 'part!("get", *out)', SETTER);
 
-  for (const [id, file] of written) uris.set(id, (await deploy(contracts[file], SETTER))[0]);
+  for (const [id, file] of written) {
+    const { setUpBy } = logicOf(design, id);
+    uris.set(id, (await deploy(contracts[file], setUpBy ? `${setUpBy} 1` : SETTER))[0]);
+  }
 
   const literal = (ask, value) => {
     if (ask.type === "person") {

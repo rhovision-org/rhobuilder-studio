@@ -1,6 +1,6 @@
 # Visual RhoBuilder
 
-**Demo v0.1 — a wallet-free visual dependency and race workbench for RhoBuilder designs.**
+**Demo v0.1 — draw how an app works, run it step by step on the same graph, and get a design rhobuilder accepts.**
 
 Live demo: **https://rhovision-org.github.io/visual-rhobuilder/**
 
@@ -10,24 +10,41 @@ the core builder.
 
 ![Visual RhoBuilder demo](docs/demo.png)
 
-## Design your app
+## One graph: draw it, run it, check it
 
-**Try it: https://rhovision-org.github.io/visual-rhobuilder/design.html**
+The page opens on a process graph. Everything happens on that graph.
 
-1. Add people, records and building blocks that already exist on rholo, and draw how they connect.
-2. The page says what is left to do, in plain words. The check is rhobuilder's own (`design check`: the
-   validation and the reuse gate), compiled to WebAssembly from a pinned rhobuilder commit.
-3. When the check passes, the **Rholang** tab shows the starting contracts, the same files
-   `rhobuilder new` writes.
-4. **Save design.json** and carry on with the `rhobuilder` command, or **Copy link** to send the whole
-   design to somebody. **Open** reads any `rhobuilder.design/v1` file and keeps fields it does not know.
+1. **Run it.** Press **Play** and watch people move through the process. The first example lets two
+   guests look at one seat before either takes it, so both are promised it. **Make it fair** adds the rule
+   that one owner checks and changes the seat in a single step, and runs it again.
+2. **Draw your own.** **Make your own** starts empty. Add people, steps, records, new parts and the building
+   blocks that already exist on rholo, and drag from one to another to connect them.
+3. **Try to break it.** Send two of each person, change who goes first, click a waiting circle to let that
+   person go next, or let **Try every order** look for an order that goes wrong and play it back.
+4. **Check it.** The page says what is left to do, in plain words. The check is rhobuilder's own
+   (`design check`: the validation and the reuse gate), compiled to WebAssembly from a pinned commit.
+5. **Take it further.** The **Rholang** tab shows the same starting contracts `rhobuilder new` writes.
+   **Save design.json** for the `rhobuilder` command, or **Copy link** to send the whole design to somebody.
+   **Open** reads any `rhobuilder.design/v1` file and keeps fields it does not know.
 
-It checks a design. It does not run, test, prove or deploy an app, and the generated contracts are
-scaffolds whose new parts still need their logic. Designs stay in the browser.
+Every run is a **model trace only, not Rholo execution evidence**. The page does not prove or deploy an app,
+and the generated contracts are scaffolds until you write what the new parts do. No wallet, key, chain or
+server is needed, and designs stay in the browser.
+
+### How a run works
+
+- Every person who is not waiting for somebody else starts at once.
+- A box first uses the records it is connected to, then sends to all its other connections in parallel.
+  After a refusal it sends only along "only if refused" connections.
+- **Wait for all** continues when every connection into it has delivered.
+- A record whose owner decides is checked and changed in one step. Without that rule it takes two steps,
+  look and then change, and somebody else can come in between. The rule is a `concurrency` entry in the design.
+- **Try every order** explores the orders up to a limit and says when it did not finish.
 
 | File | Part |
 |---|---|
-| `design.html`, `designer.css`, `src/designer.js` | the page |
+| `index.html`, `styles.css`, `src/app.js` | the page |
+| `src/process.js` | runs any design step by step, no DOM |
 | `src/design-model.js` | editing operations on the design document, no DOM |
 | `src/engine.js`, `engine/engine.wasm` | rhobuilder in the browser |
 | `engine/` | the wrapper's source and the pinned commit (`npm run engine:build` rebuilds it) |
@@ -46,9 +63,12 @@ action, who may do it, what must be true first and what changes. No Rholang is t
 - The contract keeps everything in one cell. An action either finishes completely or is refused with a reason
   and changes nothing, so two people cannot both take the last place. It learns who is asking from the deploy,
   not from what the caller says. Numbers cannot go below zero, and anyone can read what a part remembers.
-- It runs on **rholo's own interpreter**, compiled to WebAssembly from a pinned commit, inside the page. That
-  shows what the contract does. It is not a network: no blocks, fees, signatures or other contracts, and it
+- Press **Play** and the part answers people on the graph, run by **rholo's own interpreter**, compiled to
+  WebAssembly from a pinned commit, inside the page. If an action asks something, the page asks you. That shows
+  what the contract does. It is not a network: no blocks, fees, signatures or other contracts, and it
   proves nothing about a deployment.
+
+**Try every order** does not ask the contracts: there every part says yes.
 
 Not covered yet: calling another part or an existing rholo block, moving money, deadlines, and reading back a
 contract edited by hand. Records on the drawing keep rhobuilder's scaffold, which lets anyone change them, so keep
@@ -61,21 +81,6 @@ what matters inside the part.
 | `src/runner.js`, `runner/pkg/` | running a design's parts |
 | `runner/` | the interpreter's wrapper and the pinned rholo commit (`npm run runner:build` rebuilds it) |
 | `data/voting.json` | a vote with working logic |
-
-## What the race demo does
-
-1. Loads the upstream **`rshare.booking`** and **`rcash.account-factory`** primitives from a
-   vendored `registry/primitives.json`.
-2. Shows the booking design as a graph with typed dependency edges:
-   **Data, Causal, Resource, Authority, Exclusion, Recovery**.
-3. Runs a deterministic, in-browser model of two guests competing for `slot-42`.
-4. Reproduces the faulty **check-then-act** witness (`R-002`): both guests read capacity before
-   either writes, so both reservations succeed and `capacity <= 1` fails.
-5. Applies the **owner-mediated booking** pattern in one click, re-runs the same schedules, and
-   shows one winner, one safe refusal, and the invariant passing.
-6. Labels every trace **“Model trace only — not Rholo execution evidence.”**
-
-No wallet, key, chain, server, devnet, Docker, AI credential or network access is required.
 
 ## Part of the RhoVision collective intelligence
 
@@ -131,9 +136,9 @@ The same page works for a child and for the people leading a build. The switch i
 
 | Level | For | Shows |
 |---|---|---|
-| **Simple** (new browsers) | Everyone, a child included | Two guests, one seat, told as a story with **Play** and **Make it fair** |
-| **Advanced** | People shaping a design together | The graph, races, invariants, simulator, trace and export |
-| **Expert** | Those leading a build | Everything, adding the pinned component palette, edge filters and demo gates |
+| **Simple** (new browsers) | Everyone, a child included | The process graph, one sentence about what just happened, **Play** and **Make it fair** |
+| **Advanced** | People shaping a design together | Adds drawing and editing, the order of the run, the trace, the check, tests and Rholang |
+| **Expert** | Those leading a build | Everything, adding pinned versions, connection kinds, race classes and demo gates |
 
 A level changes what is shown, never what you are allowed to do, and anyone can pick any of them.
 `?level=expert` in a link opens that level for one visit.
@@ -150,14 +155,12 @@ review of gate A03.
 
 ### Demo script
 
-1. Choose **Advanced** and start on **Faulty**.
-2. Click **Run**. Observe `R-002`, capacity `-1`, and two booked guests.
-3. Click **Replay** on `R-002`, or **Alternate schedule** and run again; the defect follows both
-   schedules.
-4. Click **Apply safe pattern**. The graph switches to the owner-mediated model and auto-runs:
-   `capacity = 0`, one booked guest, one refusal, invariants pass.
-5. Switch to **Expert** and use the palette to inspect pinned primitive metadata and network roots.
-6. Export the current design as `rhobuilder.design/v1` JSON.
+1. Press **Play**. Both guests see the seat free, both take it, and the graph turns red.
+2. Press **Make it fair**. The same graph runs again: one guest gets the seat, the other is told no.
+3. Open **Ticket sale** from the examples: seat and payment side by side, a join, and a refund after a refusal.
+4. Choose **Advanced**, set the order to **One after another** on the first example, and see the defect hide.
+   Press **Try every order** and it is found and played back.
+5. Press **Make your own**, connect a person to a part and a part to a record, and press **Play**.
 
 ## Alice and Bob’s ride
 
@@ -175,7 +178,7 @@ to review the interface: open the link. (PRs from forks are not previewed.)
 ## Feedback
 
 The live interface has **Add an issue** in the header and footer. The link opens a new
-`rhovision-org/visual-rhobuilder` issue with the current design, schedule, step and outcome prefilled.
+`rhovision-org/visual-rhobuilder` issue with the design's name, the order, step and outcome prefilled.
 
 Direct link: **https://github.com/rhovision-org/visual-rhobuilder/issues/new**
 
@@ -207,37 +210,20 @@ concrete test. This repository can then adapt without changing the core roadmap 
 |---|---|---|
 | **A01** Wallet-free design | Pass | Static browser app; no keys, wallet, chain or wallet library |
 | **A06** Reuse fidelity | Pass | `rshare.booking` and `rcash.account-factory` loaded from vendored `primitives.json` |
-| **A08** Races visible | Pass | Typed edges, race cards, highlighted conflict paths |
-| **A09** Intentional contention | Pass | `R-001` competing holds is separated from the `R-002` defect |
-| **A10** Negative race witness | Pass | Faulty check-then-act produces capacity `-1` and two reservations |
-| **A11** Exploration honesty | Pass | Persistent model-only banner; no execution or proof claim |
+| **A08** Races visible | Pass | Typed connections, one line per shared record, the conflict marked on the graph |
+| **A09** Intentional contention | Pass | Controlled contention is told apart from a confirmed defect |
+| **A10** Negative race witness | Pass | Look-then-take gives one seat to two guests, and trying every order finds it |
+| **A11** Exploration honesty | Pass | Model-only label on every run; no execution or proof claim |
 
 Deferred to later milestones: Rholang lowering/compilation (`M4`), independent off-chain review
 attestations (`A03`), and Rholo devnet publication/recovery (`M5–M6`). The current repository does
 not claim those gates.
 
-## Model
+## Examples
 
-The two fixtures are derived from the upstream booking fixture:
-
-- `data/faulty-booking.json` — two independent `check → reserve` paths with a stale read.
-- `data/safe-booking.json` — one owner-mediated transition with a queue, one grant and one refusal.
-
-The deterministic engine is in [`src/simulation.js`](src/simulation.js). It has no DOM or network
-dependency. The browser UI in [`src/app.js`](src/app.js) only renders the model.
-
-```text
-faulty A-first:  A.check  B.check  A.reserve  B.reserve  → capacity -1, booked A+B
-faulty B-first:  B.check  A.check  B.reserve  A.reserve  → capacity -1, booked A+B
-safe A-first:    A.request B.request grant(A) refuse(B)  → capacity 0, booked A
-safe B-first:    B.request A.request grant(B) refuse(A)  → capacity 0, booked B
-```
-
-The model distinguishes:
-
-- **expected contention** (`R-001`): two requests, one winner;
-- **confirmed defect** (`R-002`): stale check-then-act allows two reservations;
-- **repair**: owner-mediated acquisition, not a retry or a wider lock.
+- `data/faulty-booking.json`: two independent look-then-take paths, derived from the upstream booking fixture.
+- `data/safe-booking.json`: one owner decides, with one grant and one refusal.
+- `data/ticket-sale.json`: two things in parallel, a join and a refund.
 
 ## Tests
 
@@ -248,11 +234,10 @@ npm run build
 
 The Node test suite covers:
 
-- both faulty schedules witness the double allocation and invariant failure;
-- both safe schedules preserve `capacity <= 1` and one winner;
-- stepwise traces expose both stale checks before the first reserve;
-- reset/alternate-schedule semantics;
-- valid graph endpoints, primitive references and fixture schemas;
+- look-then-take promises one seat twice, and the owner rule repairs the same graph in every order;
+- joins, refusals, lost changes, waiting people, loops and joins that never fill;
+- editing operations, and that the designs made with them pass rhobuilder's check;
+- the examples pass rhobuilder's check and use registered primitives;
 - vendored file hashes match `data/SOURCES.json`.
 
 No browser or network dependency is required for tests.
@@ -270,18 +255,22 @@ SHA-256 of each vendored file are recorded and checked in CI.
 ## Repository map
 
 ```text
-index.html                  demo shell
-styles.css                  responsive visual system
-src/app.js                  palette, graph, inspector, simulator UI
-src/simulation.js           deterministic offline model
-src/levels.js               Simple / Advanced / Expert and the Simple story
-src/trust.js                FreeTrust model: trust that starts from the viewer
+index.html                  the page
+design.html                 sends old designer links to the page
+styles.css                  the look
+src/app.js                  graph, editing, run controls and results
+src/process.js              runs any design on its graph, step by step
+src/design-model.js         editing operations
+src/engine.js, engine/      rhobuilder's check and contracts in the browser
+src/levels.js               Simple / Advanced / Expert
+src/trust.js, trust-view.js FreeTrust model and panel: trust that starts from the viewer
 data/primitives.json        vendored upstream registry snapshot
 data/booking.json           vendored upstream booking fixture
-data/faulty-booking.json    faulty check-then-act witness
-data/safe-booking.json      owner-mediated repair
+data/faulty-booking.json    example: look, then take
+data/safe-booking.json      example: one owner decides
+data/ticket-sale.json       example: parallel, join, refund
 data/SOURCES.json           provenance and hashes
-tests/                      data and simulation tests
+tests/                      data, model and process tests
 scripts/build.mjs           static artifact builder and build manifest
 scripts/pages-publish.sh    publishes the demo and PR previews to gh-pages
 docs/demo.png               demo screenshot
@@ -292,8 +281,8 @@ dist/                       generated deployment artifact (gitignored)
 
 This repository is the relocation proposed in
 [rhobuilder#19](https://github.com/rhovision-org/rhobuilder/issues/19): the visual model, simulator
-and review workbench evolve here, using the builder's stable seams. The first demo is intentionally
-only the visual dependency and race slice; the full compiler, independent review and publication
+and review workbench evolve here, using the builder's stable seams. The first demo covers
+drawing, running and checking a design; the full compiler, independent review and publication
 protocols remain future milestones in this repository.
 
 ## License

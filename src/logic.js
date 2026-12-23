@@ -77,6 +77,8 @@ export function logicOf(design, id) {
   if (!raw || typeof raw !== "object") return null;
   const arms = design.components.find((item) => item.id === id)?.arms ?? [];
   return {
+    // The person on the drawing who deploys it, or "" for somebody else.
+    setUpBy: design.actors.some((actor) => actor.id === raw.setUpBy) ? raw.setUpBy : "",
     memory: array(raw.memory).map((item) => ({ name: text(item.name), type: text(item.type), start: item.start ?? NEW[item.type] })),
     actions: new Map(arms.map((arm) => [arm, readAction(own(raw.actions, arm))])),
   };
@@ -85,7 +87,7 @@ export function logicOf(design, id) {
 export function saveLogic(design, id, logic) {
   design.studio.logic = Object.fromEntries([
     ...Object.entries(design.studio.logic ?? {}).filter(([key]) => key !== id),
-    ...(logic ? [[id, { memory: logic.memory, actions: Object.fromEntries(logic.actions) }]] : []),
+    ...(logic ? [[id, { ...(logic.setUpBy && { setUpBy: logic.setUpBy }), memory: logic.memory, actions: Object.fromEntries(logic.actions) }]] : []),
   ]);
 }
 

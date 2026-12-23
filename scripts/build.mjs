@@ -15,16 +15,17 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = path.join(ROOT, "dist");
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
 
-const COPY = ["index.html", "cooperation.html", "design.html", "styles.css", "designer.css", "src", "data", "docs/demo.png",
+const COPY = ["index.html", "cooperation.html", "design.html", "styles.css", "src", "data", "docs/demo.png",
   "engine/engine.wasm", "engine/LICENSE", "logic-form.css", "runner/pkg", "runner/LICENSE"];
 const required = [
   "data/primitives.json",
   "data/booking.json",
   "data/faulty-booking.json",
   "data/safe-booking.json",
+  "data/ticket-sale.json",
   "data/SOURCES.json",
   "src/app.js",
-  "src/simulation.js",
+  "src/process.js",
   "index.html",
   "design.html",
   "engine/engine.wasm",

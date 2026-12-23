@@ -3,7 +3,6 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import * as model from "../src/design-model.js";
 import { loadEngine } from "../src/engine.js";
-import { createSimulation, runAll } from "../src/simulation.js";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url));
 const registryText = read("data/primitives.json").toString();
@@ -107,22 +106,28 @@ test("saved positions that are not numbers are ignored", () => {
   assert.deepEqual(design.studio.layout, { "actor:b": { x: 5, y: 6 } });
 });
 
-test("the race view tells both outcomes and the rule is written once", () => {
-  const story = (name) => {
-    const fixture = JSON.parse(read(`data/${name}-booking.json`));
-    const sim = runAll(createSimulation(fixture, "A-first"), fixture);
-    return { outcome: sim.outcome, lines: model.raceStory(sim, "ballot-box") };
-  };
-  assert.deepEqual([story("faulty").outcome, story("safe").outcome], ["violation", "safe"]);
-  assert.equal(story("safe").lines.at(-1), "The owner tells Person B it is taken.");
-
-  const design = votingApp();
-  assert.equal(model.raceGuard(design, "ballot-box"), null);
-  model.guardResource(design, "ballot-box");
-  model.guardResource(design, "ballot-box");
+test("the owner rule is written once and can be taken away", () => {
+  const design = model.emptyDesign();
+  model.addResource(design, "seat");
+  assert.equal(model.raceGuard(design, "seat"), null);
+  model.guardResource(design, "seat");
+  model.guardResource(design, "seat");
   assert.equal(design.concurrency.length, 1);
-  assert.equal(model.raceGuard(design, "ballot"), null, "a shorter name is a different record");
-  assert.equal(check(design).ok, true);
+  assert.ok(model.raceGuard(design, "seat"));
+  model.unguardResource(design, "seat");
+  assert.deepEqual(design.concurrency, []);
+});
+
+test("a part keeps its readable name and its own logic when it is renamed", () => {
+  const design = model.emptyDesign();
+  let key = model.addNew(design, "ballot");
+  design.studio.logic = { ballot: { remembers: [] } };
+  key = model.rename(design, key, "Village Ballot");
+  assert.equal(key, "component:village-ballot");
+  assert.equal(model.find(design, key).label, "Village Ballot");
+  assert.deepEqual(Object.keys(design.studio.logic), ["village-ballot"]);
+  model.remove(design, key);
+  assert.deepEqual(design.studio.logic, {});
 });
 
 test("the engine answers unreadable input instead of trapping", () => {

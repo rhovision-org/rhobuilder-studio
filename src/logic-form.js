@@ -82,7 +82,7 @@ export function logicForm(design, id, edit) {
   const arms = design.components.find((item) => item.id === id)?.arms ?? [];
   // Always change the design passed in, never this drawing's copy of it.
   const update = (change) => edit((current) => {
-    const next = logic.logicOf(current, id) ?? { memory: [], actions: new Map() };
+    const next = logic.logicOf(current, id) ?? { setUpBy: "", memory: [], actions: new Map() };
     change(next);
     logic.saveLogic(current, id, next);
   });
@@ -175,6 +175,10 @@ export function logicForm(design, id, edit) {
   };
 
   return h("section", { className: "logic-form" },
+    [...part.actions.values()].some((action) => action.who === "owner") && [h("h3", {}, "Who sets it up"),
+      h("div", { className: "logic-row" }, pick("Who sets it up", [["", "somebody not on the drawing"],
+        ...design.actors.map((actor) => [actor.id, actor.label || actor.id])], part.setUpBy, (actor) => update((next) => { next.setUpBy = actor; }))),
+      h("p", { className: "panel-note" }, "In a run this person puts the part in place. On a network it is whoever deploys it.")],
     h("h3", {}, "What it remembers"), part.memory.map(memoryRow),
     button("+ Something to remember", () => update((next) => { next.memory.push({ name: "", type: "number", start: 0 }); }), { className: "button small ghost" }),
     h("p", { className: "panel-note" }, "Anyone can read this. Never put a secret in it."),

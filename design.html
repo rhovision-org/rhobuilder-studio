@@ -2,82 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Draw a rholo app from building blocks that already exist, check it with rhobuilder's own rules, and see the Rholang it generates.">
-  <title>Design your app · Visual RhoBuilder</title>
-  <link rel="stylesheet" href="./styles.css">
-  <link rel="stylesheet" href="./designer.css">
+  <title>Visual RhoBuilder</title>
+  <!-- Designing moved to the main page. Links that carry a design keep working. -->
+  <script>location.replace(`./${location.search}${location.hash}`);</script>
 </head>
-<body>
-  <div class="app-shell designer">
-    <header class="topbar">
-      <a class="brand" href="./" aria-label="Visual RhoBuilder home">
-        <span class="brand-mark">ρ</span>
-        <span class="brand-copy"><strong>Visual RhoBuilder</strong><small>design your app</small></span>
-      </a>
-      <div class="top-meta">
-        <a class="text-link" href="./">Booking race demo</a>
-        <a class="button small issue-link" href="https://github.com/rhovision-org/visual-rhobuilder/issues/new?title=Designer%20feedback" target="_blank" rel="noopener">Add an issue</a>
-      </div>
-    </header>
-
-    <div class="file-bar">
-      <h1 id="app-title">Your new app</h1>
-      <div class="file-actions">
-        <button class="button small" id="undo" type="button">Undo</button>
-        <button class="button small" id="redo" type="button">Redo</button>
-        <button class="button small ghost" id="new" type="button">New</button>
-        <button class="button small ghost" id="example" type="button">Booking example</button>
-        <button class="button small ghost" id="open" type="button">Open</button>
-        <button class="button small ghost" id="share" type="button">Copy link</button>
-        <button class="button small primary" id="save" type="button">Save design.json</button>
-        <input id="file" type="file" accept=".json,application/json" hidden>
-      </div>
-    </div>
-
-    <main>
-      <div class="design-grid">
-        <aside class="panel blocks" id="palette" aria-labelledby="blocks-title" tabindex="-1">
-          <h2 id="blocks-title">Building blocks</h2>
-          <div class="add-row">
-            <button class="button small" id="add-actor" type="button">+ Person</button>
-            <button class="button small" id="add-resource" type="button">+ Record</button>
-            <button class="button small" id="add-new" type="button">+ New part</button>
-          </div>
-          <p class="panel-note">Already on rholo. Click one to use it instead of building it.</p>
-          <label class="search"><span class="sr-only">Search blocks</span>
-            <input id="block-search" type="search" placeholder="Search…" autocomplete="off"></label>
-          <div id="blocks"></div>
-        </aside>
-
-        <section class="panel board" aria-label="Drawing">
-          <div class="board-scroll">
-            <svg id="board" role="group" aria-label="Your app"></svg>
-          </div>
-          <p class="panel-note">Drag a box to move it. Drag from its right-hand dot to another box to connect them.</p>
-        </section>
-
-        <aside class="panel form" id="inspector" aria-label="Details"></aside>
-      </div>
-
-      <section class="panel results">
-        <div class="tabs" role="tablist" aria-label="Results">
-          <button type="button" role="tab" data-tab="check" id="tab-check" aria-controls="tab-panel">Check</button>
-          <button type="button" role="tab" data-tab="tests" id="tab-tests" aria-controls="tab-panel">Tests</button>
-          <button type="button" role="tab" data-tab="code" id="tab-code" aria-controls="tab-panel">Rholang</button>
-          <button type="button" role="tab" data-tab="race" id="tab-race" aria-controls="tab-panel">Two at once</button>
-        </div>
-        <div id="tab-panel" role="tabpanel"></div>
-      </section>
-    </main>
-
-    <footer class="footer"><span>Your design stays in this browser. No wallet, no chain writes.</span>
-      <span class="footer-links">
-        <a href="./engine/LICENSE">Checker: rhobuilder, AGPL-3.0</a>
-        <a id="engine-source" href="https://github.com/rhovision-org/visual-rhobuilder/tree/main/engine">source</a>
-      </span></footer>
-  </div>
-  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-  <script type="module" src="./src/designer.js"></script>
-</body>
+<body><a href="./">Visual RhoBuilder is here</a></body>
 </html>
