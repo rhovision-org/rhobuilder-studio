@@ -98,15 +98,39 @@ python3 -m http.server 8080 --directory dist
 `build.json` manifest (version, commit, SHA-256 per file). The Pages workflow deploys `dist/`, not
 the repository root.
 
+### Levels: Simple, Advanced, Expert
+
+The same page works for a child and for the people leading a build. The switch in the header uses the
+[quantum-os levels](https://github.com/rhovision-org/quantum-os/blob/main/docs/experience-tiers.md):
+
+| Level | For | Shows |
+|---|---|---|
+| **Simple** (new browsers) | Everyone, a child included | Two guests, one seat, told as a story with **Play** and **Make it fair** |
+| **Advanced** | People shaping a design together | The graph, races, invariants, simulator, trace and export |
+| **Expert** | Those leading a build | Everything, adding the pinned component palette, edge filters and demo gates |
+
+A level changes what is shown, never what you are allowed to do, and anyone can pick any of them.
+`?level=expert` in a link opens that level for one visit.
+
+**Who do you trust to check this?** models
+[FreeTrust](https://github.com/rhovision-org/FreeTrust), the freedom to trust. Trust starts
+when a person or a bot rates another. You choose sample people, and trust passes on through them,
+dropping by at least one level each step. **See it as** (Advanced and Expert) shows it from
+another person's side. A level is always one viewer's reading. A group's rating is what the group
+decided, so the demo does not compute one. The rule is quantum-os `trustLevels`, started from the
+viewer instead of from a group's admins. The people are made up,
+your choices stay in the browser, and no opinion changes a test result. It is not the independent
+review of gate A03.
+
 ### Demo script
 
-1. Start on **Faulty**.
+1. Choose **Advanced** and start on **Faulty**.
 2. Click **Run**. Observe `R-002`, capacity `-1`, and two booked guests.
 3. Click **Replay** on `R-002`, or **Alternate schedule** and run again; the defect follows both
    schedules.
 4. Click **Apply safe pattern**. The graph switches to the owner-mediated model and auto-runs:
    `capacity = 0`, one booked guest, one refusal, invariants pass.
-5. Use the palette to inspect pinned primitive metadata and network roots.
+5. Switch to **Expert** and use the palette to inspect pinned primitive metadata and network roots.
 6. Export the current design as `rhobuilder.design/v1` JSON.
 
 ## Alice and Bob’s ride
@@ -223,6 +247,8 @@ index.html                  demo shell
 styles.css                  responsive visual system
 src/app.js                  palette, graph, inspector, simulator UI
 src/simulation.js           deterministic offline model
+src/levels.js               Simple / Advanced / Expert and the Simple story
+src/trust.js                FreeTrust model: trust that starts from the viewer
 data/primitives.json        vendored upstream registry snapshot
 data/booking.json           vendored upstream booking fixture
 data/faulty-booking.json    faulty check-then-act witness
