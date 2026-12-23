@@ -89,9 +89,10 @@ A level changes what is shown, never what you are allowed to do, and anyone can 
 **Who do you trust to check this?** models
 [FreeTrust](https://github.com/rhovision-org/FreeTrust), the freedom to trust. Trust starts
 when a person or a bot rates another. You choose sample people, and trust passes on through them,
-dropping by at least one level each step. **See it as** (Advanced and Expert) reads the same ratings
-as your group and as an association of groups. The rule is quantum-os `trustLevels`, started from the
-members instead of from a group's admins. The people are made up,
+dropping by at least one level each step. **See it as** (Advanced and Expert) shows it from
+another person's side. A level is always one viewer's reading. A group's rating is what the group
+decided, so the demo does not compute one. The rule is quantum-os `trustLevels`, started from the
+viewer instead of from a group's admins. The people are made up,
 your choices stay in the browser, and no opinion changes a test result. It is not the independent
 review of gate A03.
 

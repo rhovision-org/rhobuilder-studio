@@ -3,9 +3,9 @@
 // The rule is quantum-os `trustLevels` (packages/browser/src/gov.ts), phase 1,
 // which rholo also ships as `rho:gov:trustLevels`: a root has level 5, and a
 // rating passes on at most one level less than the rater's own. Trust starts
-// when a person or a bot rates another. The roots grow with the scale: one
-// person, then a group's members, then the members of an association's groups.
-// Censure is not modelled.
+// when a person or a bot rates another. The root is always one viewer: a level
+// is that viewer's own reading. A group's rating is what the group decided, so
+// no group level is computed here. Censure is not modelled.
 //
 // Sample people and local choices only: no identity, signature or network.
 
@@ -21,14 +21,6 @@ export const PEOPLE = [
   { id: "kofi", name: "Kofi", reviews: { faulty: "good", safe: "problem" } },
   { id: "scan", name: "Scan bot", bot: true, reviews: { faulty: "good", safe: "problem" } },
 ];
-
-// The same ratings read at a larger scale.
-export const GROUPS = [
-  { id: "group", name: "Your group (you and Ines)", members: [YOU, "ines"] },
-  { id: "association", name: "Your association (your group and Kofi's)", members: [YOU, "ines", "kofi"] },
-];
-
-export const rootsOf = (viewer) => GROUPS.find(({ id }) => id === viewer)?.members ?? [viewer];
 
 // Who the sample people trust. Nobody trusts the bot yet, so its ratings reach
 // no one until somebody chooses it.
