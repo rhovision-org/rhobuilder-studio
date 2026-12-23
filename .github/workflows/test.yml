@@ -18,13 +18,13 @@ jobs:
           node-version: 24
       - name: Build static demo
         run: npm run build
-      - name: Test simulation and vendored data
+      - name: Test the model and vendored data
         run: npm test
       - name: Check static app syntax
         run: |
           node --check src/app.js
-          node --check src/simulation.js
-          node --check src/designer.js
+          node --check src/process.js
+          node --check src/trust-view.js
 
   # The committed engine must behave like rhobuilder at the pinned commit, and
   # so must one built from the source in engine/.

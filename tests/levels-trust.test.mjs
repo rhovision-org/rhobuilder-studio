@@ -1,14 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readFileSync } from "node:fs";
-import { LEVELS, chooseLevel, story } from "../src/levels.js";
+import { LEVELS, chooseLevel } from "../src/levels.js";
 import {
   PEOPLE, SAMPLE_RATINGS, YOU, parseChoices, trustLevels, trustedThrough, weighReviews,
 } from "../src/trust.js";
-import { advance, createSimulation, runAll } from "../src/simulation.js";
 
-const load = (name) => JSON.parse(readFileSync(new URL(`../data/${name}`, import.meta.url), "utf8"));
-const designs = { faulty: load("faulty-booking.json"), safe: load("safe-booking.json") };
 
 test("a new browser starts Simple; a link beats the saved level; junk is ignored", () => {
   assert.deepEqual(LEVELS.map((level) => level.id), ["simple", "advanced", "expert"]);
@@ -16,23 +12,6 @@ test("a new browser starts Simple; a link beats the saved level; junk is ignored
   assert.equal(chooseLevel(null, "expert"), "expert");
   assert.equal(chooseLevel("advanced", "expert"), "advanced");
   assert.equal(chooseLevel("admin", "root"), "simple");
-});
-
-test("the story follows the simulation in both designs and both orders", () => {
-  for (const schedule of ["A-first", "B-first"]) {
-    const bad = runAll(createSimulation(designs.faulty, schedule), designs.faulty);
-    assert.match(story(bad), /^Oops!/);
-    const good = runAll(createSimulation(designs.safe, schedule), designs.safe);
-    assert.match(story(good), /^It works!/);
-    assert.ok(story(good).includes(`Guest ${good.winner === "A" ? "B" : "A"}`));
-
-    let sim = advance(createSimulation(designs.faulty, schedule), designs.faulty);
-    assert.match(story(sim), /It is free\.$/);
-    sim = advance(sim, designs.faulty);
-    assert.match(story(sim), /still looks free/);
-    sim = advance(sim, designs.faulty);
-    assert.doesNotMatch(story(sim), /Oops/);
-  }
 });
 
 test("nobody is trusted until you choose someone", () => {
