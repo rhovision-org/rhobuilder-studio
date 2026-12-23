@@ -1,9 +1,9 @@
 name: rhobuilder-review
 
-# Pat (rhobuilder's lead) must approve any Studio change that might touch
+# Pat (rhobuilder's lead) must approve any Visual RhoBuilder change that might touch
 # rhobuilder. A PR needs his approval when either:
 #   - it carries the `touches-rhobuilder` label (depends on, proposes, or assumes
-#     a change in rhobuilder, or changes the format of a seam Studio consumes), or
+#     a change in rhobuilder, or changes the format of a seam Visual RhoBuilder consumes), or
 #   - it changes the tether itself (the sync script, these workflows, CODEOWNERS).
 # Routine upstream-sync PRs only copy Pat's own files and do not need him.
 #

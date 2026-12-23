@@ -8,7 +8,7 @@
 /docs/demo.png  @jimscarver @peteratomic
 
 # The tether to rhobuilder. Pat (rhobuilder's lead) is requested on any change
-# to how Studio pins, syncs or checks against rhobuilder; the rhobuilder-review
+# to how Visual RhoBuilder pins, syncs or checks against rhobuilder; the rhobuilder-review
 # workflow requires his approval for these paths and for any PR labelled
 # `touches-rhobuilder`.
 /scripts/upstream.mjs                     @jimscarver @PatrickMockridge

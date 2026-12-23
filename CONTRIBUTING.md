@@ -1,13 +1,13 @@
-# Contributing to RhoBuilder Studio
+# Contributing to Visual RhoBuilder
 
-Studio is an exploratory front-end **tethered to
+Visual RhoBuilder is an exploratory front-end **tethered to
 [rhovision-org/rhobuilder](https://github.com/rhovision-org/rhobuilder)**. rhobuilder (led by Pat)
-is the foundation; Studio follows it and never leads it. These rules apply to everyone — people,
+is the foundation; Visual RhoBuilder follows it and never leads it. These rules apply to everyone — people,
 Claude Code (cloud or CLI), DeepSeek CLI or any other agent.
 
 ## Who owns what
 
-- **Pat (`@PatrickMockridge`)**: rhobuilder, and approval of anything in Studio that might touch it
+- **Pat (`@PatrickMockridge`)**: rhobuilder, and approval of anything in Visual RhoBuilder that might touch it
   or that changes the tether.
 - **Peter (`@peteratomic`)**: the UI (`index.html`, `styles.css`, `src/app.js`, `docs/demo.png`),
   co-owned with Jim. Either of them can approve UI changes.
@@ -19,23 +19,23 @@ DeepSeek CLI reads directly and Claude Code reads through `CLAUDE.md`.
 ## The rules
 
 1. **Never modify rhobuilder from here.** No commits, branches, PRs or pushes to
-   `rhovision-org/rhobuilder` as part of Studio work. If Studio needs something from rhobuilder,
+   `rhovision-org/rhobuilder` as part of Visual RhoBuilder work. If Visual RhoBuilder needs something from rhobuilder,
    open an *issue* there describing the need with a concrete test, and let Pat decide.
 2. **Vendored files change only through the sync.** `data/primitives.json` and `data/booking.json`
    are byte-for-byte copies of rhobuilder, recorded with their SHA-256 and the upstream commit in
    `data/SOURCES.json`. Never hand-edit them; run `npm run upstream:sync`. (Hand edits fail
    `npm run check`.)
-3. **Be aligned before you push.** `npm run check` must pass before any push: it confirms Studio
-   matches rhobuilder `main` on every file Studio consumes, then builds and tests. The pre-push hook
+3. **Be aligned before you push.** `npm run check` must pass before any push: it confirms Visual RhoBuilder
+   matches rhobuilder `main` on every file Visual RhoBuilder consumes, then builds and tests. The pre-push hook
    runs it for you; CI runs it again on every PR.
 4. **Pat is involved in anything that might touch rhobuilder.** Label the PR
    **`touches-rhobuilder`** if it depends on, assumes or proposes a change in rhobuilder, or
-   changes the shape of a seam Studio consumes (registry, `rhobuilder.design/v1`, CLI output).
+   changes the shape of a seam Visual RhoBuilder consumes (registry, `rhobuilder.design/v1`, CLI output).
    That label — and any change to the tether itself (`scripts/upstream.mjs`, `.githooks/`,
    the sync/review workflows, `CODEOWNERS`) — makes the `rhobuilder-review` check require Pat's
    approval. Routine sync PRs don't need him: they only copy his files.
 5. **Model, not evidence.** Keep the "Model trace only — not Rholo execution evidence" boundary;
-   Studio never claims execution, proof or deployment.
+   Visual RhoBuilder never claims execution, proof or deployment.
 
 ## Setup (once per clone)
 
@@ -78,11 +78,11 @@ node scripts/upstream.mjs sync --upstream-dir ../rhobuilder   # uses that checko
 
 - **Daily**, the `upstream-sync` workflow copies the consumed files from rhobuilder `main`. If any
   changed, it opens (or refreshes) one PR from `upstream-sync/rhobuilder` with the upstream
-  commits listed and the build/test result. If Studio's tests fail against the new files, the PR
+  commits listed and the build/test result. If Visual RhoBuilder's tests fail against the new files, the PR
   opens as a draft with the log, ready for an adaptation.
 - **On every PR and daily on `main`**, the `rhobuilder-alignment` check fails if rhobuilder has
-  changed a file Studio consumes and Studio hasn't synced yet. Merging the sync PR turns it green.
-  Upstream commits that touch nothing Studio consumes are not drift.
+  changed a file Visual RhoBuilder consumes and Visual RhoBuilder hasn't synced yet. Merging the sync PR turns it green.
+  Upstream commits that touch nothing Visual RhoBuilder consumes are not drift.
 - The sync reads rhobuilder only, through a cache in `.upstream/` (gitignored).
 
 ## Without the network

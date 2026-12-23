@@ -1,5 +1,5 @@
 #!/bin/sh
-# Studio pre-push gate: refuse to push anything that is out of step with
+# Visual RhoBuilder pre-push gate: refuse to push anything that is out of step with
 # rhobuilder or that does not build and test. Installed by `npm run hooks:install`
 # (or automatically by `npm install` / a Claude Code session start).
 # Bypass only knowingly: `git push --no-verify` (CI runs the same gate).

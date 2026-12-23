@@ -56,7 +56,7 @@ test("a fresh pin is aligned", () => {
   assert.deepEqual(problems(inspect(opts())), []);
 });
 
-test("upstream commits that touch nothing Studio consumes are not drift", () => {
+test("upstream commits that touch nothing Visual RhoBuilder consumes are not drift", () => {
   const { upstream, opts } = fixture();
   commit(upstream, { "crates/x.rs": "fn main() {}\n" }, "unrelated");
   const report = inspect(opts());

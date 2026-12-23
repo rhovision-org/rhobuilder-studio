@@ -6,7 +6,7 @@ on:
   pull_request:
   schedule:
     # Also run daily, so drift from rhobuilder shows up on main even when
-    # nobody is pushing to Studio.
+    # nobody is pushing to Visual RhoBuilder.
     - cron: "41 6 * * *"
 
 permissions:

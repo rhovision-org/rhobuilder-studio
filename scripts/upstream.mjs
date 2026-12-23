@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Keep Studio tethered to rhobuilder.
+// Keep Visual RhoBuilder tethered to rhobuilder.
 //
-// Studio consumes a few files from rhovision-org/rhobuilder. Each one is listed in
+// Visual RhoBuilder consumes a few files from rhovision-org/rhobuilder. Each one is listed in
 // data/SOURCES.json under `vendored`, with the upstream path and the SHA-256 of
 // the copy we ship, and `upstream.commit` is the rhobuilder commit we pinned.
 //
@@ -9,8 +9,8 @@
 //   check    the alignment gate (pre-push hook and CI). Fails when:
 //              - a vendored file was edited by hand (local hash != recorded hash)
 //              - the recorded copy is not what rhobuilder had at the pinned commit
-//              - rhobuilder has since changed a file Studio consumes (drift)
-//            Upstream commits that touch nothing Studio consumes are not drift.
+//              - rhobuilder has since changed a file Visual RhoBuilder consumes (drift)
+//            Upstream commits that touch nothing Visual RhoBuilder consumes are not drift.
 //   sync     copy the consumed files from rhobuilder (default: main) into data/
 //            and re-pin. Touches only this working tree.
 //
@@ -24,7 +24,7 @@
 //   --offline               check only: skip every upstream comparison
 //   --bump                  sync: re-pin even when no consumed file changed
 //   --summary-file <path>   sync: write a Markdown summary (used for the PR body)
-//   --root <path>           Studio root (default: this repository; for tests)
+//   --root <path>           Visual RhoBuilder root (default: this repository; for tests)
 
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -169,7 +169,7 @@ export function problems(report) {
   const drifted = report.files.filter((f) => f.atHead !== f.recorded);
   if (drifted.length) {
     const names = drifted.map((f) => (f.atHead ? f.upstreamPath : `${f.upstreamPath} (removed upstream)`)).join(", ");
-    out.push(`rhobuilder ${u.ref} (${short(u.head)}) has changed what Studio consumes: ${names}. Run \`npm run upstream:sync\`, then \`npm run check\`, and commit the result (or merge the open upstream-sync PR).`);
+    out.push(`rhobuilder ${u.ref} (${short(u.head)}) has changed what Visual RhoBuilder consumes: ${names}. Run \`npm run upstream:sync\`, then \`npm run check\`, and commit the result (or merge the open upstream-sync PR).`);
   }
   return out;
 }
@@ -209,7 +209,7 @@ export function sync(opts, log = console.log) {
   const changed = report.files.filter((f) => f.atHead !== f.recorded);
   const u = report.upstream;
   if (!changed.length && !opts.bump) {
-    log(`aligned: every consumed file matches rhobuilder ${u.ref} (${short(u.head)}); pin left at ${short(report.pin)}${u.behind ? ` (${u.behind} upstream commit(s) touch nothing Studio consumes; --bump re-pins anyway)` : ""}.`);
+    log(`aligned: every consumed file matches rhobuilder ${u.ref} (${short(u.head)}); pin left at ${short(report.pin)}${u.behind ? ` (${u.behind} upstream commit(s) touch nothing Visual RhoBuilder consumes; --bump re-pins anyway)` : ""}.`);
     return { changed: [], pinned: false, report };
   }
   const commits = commitsTouching(report, opts);
@@ -228,7 +228,7 @@ export function sync(opts, log = console.log) {
   if (opts.summaryFile) {
     const repo = sources.upstream.repository.replace(/\.git$/, "");
     const lines = [
-      `Re-pins Studio to [rhobuilder@${short(u.head)}](${repo}/commit/${u.head}) (was [${short(report.pin)}](${repo}/commit/${report.pin}), ${u.behind ?? "?"} upstream commit(s)).`,
+      `Re-pins Visual RhoBuilder to [rhobuilder@${short(u.head)}](${repo}/commit/${u.head}) (was [${short(report.pin)}](${repo}/commit/${report.pin}), ${u.behind ?? "?"} upstream commit(s)).`,
       "",
       "### Consumed files that changed",
       "",
@@ -266,7 +266,7 @@ export function main(argv = process.argv.slice(2)) {
     if (opts.command === "status") return 0;
     const found = problems(report);
     if (found.length) {
-      console.error("\nupstream check FAILED — Studio is not aligned with rhobuilder:");
+      console.error("\nupstream check FAILED — Visual RhoBuilder is not aligned with rhobuilder:");
       for (const p of found) console.error(`  - ${p}`);
       return 1;
     }

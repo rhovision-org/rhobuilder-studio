@@ -85,8 +85,8 @@ the repository root.
 
 ## Staying in step with rhobuilder
 
-Studio is pinned to [rhovision-org/rhobuilder](https://github.com/rhovision-org/rhobuilder) and kept
-there automatically: a daily workflow opens a sync PR when rhobuilder changes a file Studio
+Visual RhoBuilder is pinned to [rhovision-org/rhobuilder](https://github.com/rhovision-org/rhobuilder) and kept
+there automatically: a daily workflow opens a sync PR when rhobuilder changes a file Visual RhoBuilder
 consumes, and a pre-push hook plus CI refuse anything out of step. The commands and rules
 (including when Pat's review is required) are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
