@@ -24,6 +24,35 @@ jobs:
         run: |
           node --check src/app.js
           node --check src/simulation.js
+          node --check src/designer.js
+
+  # The committed engine must behave like rhobuilder at the pinned commit, and
+  # so must one built from the source in engine/.
+  engine-parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Read the pinned rhobuilder commit
+        id: pin
+        run: echo "rev=$(sed -n 's/^rhobuilder-core.*rev = "\([0-9a-f]\{40\}\)".*/\1/p' engine/Cargo.toml)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: rhovision-org/rhobuilder
+          ref: ${{ steps.pin.outputs.rev }}
+          path: .rhobuilder
+          persist-credentials: false
+      - name: Build rhobuilder
+        working-directory: .rhobuilder
+        run: cargo build --locked -p rhobuilder-cli
+      - name: Compare the committed engine with the command
+        run: node scripts/engine-parity.mjs .rhobuilder engine/engine.wasm
+      - name: Rebuild the engine and compare again
+        run: |
+          scripts/build-engine.sh "$RUNNER_TEMP/engine.wasm"
+          node scripts/engine-parity.mjs .rhobuilder "$RUNNER_TEMP/engine.wasm"
 
   formal-model:
     runs-on: ubuntu-latest

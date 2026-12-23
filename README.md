@@ -10,7 +10,33 @@ the core builder.
 
 ![Visual RhoBuilder demo](docs/demo.png)
 
-## What this demo does
+## Design your app
+
+**Try it: https://rhovision-org.github.io/visual-rhobuilder/design.html**
+
+1. Add people, records and building blocks that already exist on rholo, and draw how they connect.
+2. The page says what is left to do, in plain words. The check is rhobuilder's own (`design check`: the
+   validation and the reuse gate), compiled to WebAssembly from a pinned rhobuilder commit.
+3. When the check passes, the **Rholang** tab shows the starting contracts, the same files
+   `rhobuilder new` writes.
+4. **Save design.json** and carry on with the `rhobuilder` command, or **Copy link** to send the whole
+   design to somebody. **Open** reads any `rhobuilder.design/v1` file and keeps fields it does not know.
+
+It checks a design. It does not run, test, prove or deploy an app, and the generated contracts are
+scaffolds whose new parts still need their logic. Designs stay in the browser.
+
+| File | Part |
+|---|---|
+| `design.html`, `designer.css`, `src/designer.js` | the page |
+| `src/design-model.js` | editing operations on the design document, no DOM |
+| `src/engine.js`, `engine/engine.wasm` | rhobuilder in the browser |
+| `engine/` | the wrapper's source and the pinned commit (`npm run engine:build` rebuilds it) |
+| `scripts/engine-parity.mjs` | compares the engine with the `rhobuilder` command; runs in CI |
+
+`engine/` contains rhobuilder code and is licensed AGPL-3.0-only ([engine/LICENSE](engine/LICENSE)). The
+rest of the repository stays MIT.
+
+## What the race demo does
 
 1. Loads the upstream **`rshare.booking`** and **`rcash.account-factory`** primitives from a
    vendored `registry/primitives.json`.
@@ -119,7 +145,7 @@ Direct link: **https://github.com/rhovision-org/visual-rhobuilder/issues/new**
 - no renderer ABI
 - no custom on-chain publication protocol
 - no changes to the core gate or registry
-- no compiler lowering in this repository yet
+- no contract generator of our own: the designer calls rhobuilder's
 
 If a later upstream hook is needed, it should be a small, isolated issue in `rhobuilder` with a
 concrete test. This repository can then adapt without changing the core roadmap by default.
@@ -219,4 +245,4 @@ protocols remain future milestones in this repository.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT, except `engine/`, which is AGPL-3.0-only. See [LICENSE](LICENSE) and [engine/LICENSE](engine/LICENSE).
