@@ -1,8 +1,8 @@
 {
   "name": "visual-rhobuilder",
   "version": "0.1.0",
-  "commit": "c9ec04a6c96938c86da00fa866b8d3fa5e8090ef",
-  "builtAt": "2026-12-24T08:19:27.598Z",
+  "commit": "1cfe79da54f958f1200b13d51429f921f4a028b8",
+  "builtAt": "2026-12-24T13:25:23.966Z",
   "entry": "index.html",
   "files": [
     {
@@ -12,8 +12,8 @@
     },
     {
       "path": "data/booking.json",
-      "bytes": 3564,
-      "sha256": "4f4ee0e48ae24020ed7fd0ba7a137c49772a2bf586ee0948e38c298fcca6a19f"
+      "bytes": 4126,
+      "sha256": "5cac315656081b0b21505e90ab1fe986c35d73435404a1cacd9c5cf2179c5963"
     },
     {
       "path": "data/cooperation/design.json",
@@ -42,8 +42,8 @@
     },
     {
       "path": "data/primitives.json",
-      "bytes": 15866,
-      "sha256": "9f8fd52a12611df68d3c5eb71fa33fa26051a7a15649dfba3bfec2acecfeadb6"
+      "bytes": 15886,
+      "sha256": "f1b3f046128bc88abddaecb8e4095c13db992ff2ecdef67d516fe4387b9186e2"
     },
     {
       "path": "data/safe-booking.json",
@@ -53,7 +53,7 @@
     {
       "path": "data/SOURCES.json",
       "bytes": 943,
-      "sha256": "b54620467f46e64d7f8f3c7d8ea983359cf65e8e42a4ebc6deeb8cc9240b031b"
+      "sha256": "c08dd54f9f4ab2fb9c1220445cfc7b8c8fc151401d488efd256eb558c5d54965"
     },
     {
       "path": "data/ticket-sale.json",
