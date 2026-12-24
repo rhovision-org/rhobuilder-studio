@@ -2,18 +2,18 @@
   "schema": "rhobuilder-studio/sources-v1",
   "upstream": {
     "repository": "https://github.com/rhovision-org/rhobuilder",
-    "commit": "87bdc72483eb60522f86e3d2ecf544077d54a13a",
-    "retrievedAt": "2026-12-02"
+    "commit": "b569065b598c4a5ca1c098b46365203ec0e864ee",
+    "retrievedAt": "2026-12-23"
   },
   "vendored": {
     "primitives.json": {
       "upstreamPath": "registry/primitives.json",
-      "sha256": "9f8fd52a12611df68d3c5eb71fa33fa26051a7a15649dfba3bfec2acecfeadb6",
+      "sha256": "f1b3f046128bc88abddaecb8e4095c13db992ff2ecdef67d516fe4387b9186e2",
       "usage": "component palette and pinned registry metadata"
     },
     "booking.json": {
       "upstreamPath": "fixtures/designs/booking.json",
-      "sha256": "4f4ee0e48ae24020ed7fd0ba7a137c49772a2bf586ee0948e38c298fcca6a19f",
+      "sha256": "5cac315656081b0b21505e90ab1fe986c35d73435404a1cacd9c5cf2179c5963",
       "usage": "upstream design fixture; source of the faulty and safe booking models"
     }
   },
