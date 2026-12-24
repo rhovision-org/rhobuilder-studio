@@ -149,7 +149,7 @@ export function notesOfApp(design, registry) {
 
 // ── Rholang ────────────────────────────────────────────────────────────────
 
-const quote = (text) => {
+export const quote = (text) => {
   if (text.includes('"')) throw new Error("a text with a double quote cannot be written in Rholang");
   return `"${text}"`;
 };
@@ -305,6 +305,7 @@ export function rholangOfApp(design, registry) {
   const parts = [
     ["cases!({}) |", `roles!({${roles.map((id) => `${quote(id)}: Set()`).join(", ")}})`],
     ...records.map(({ id }) => [`${names.get(id)}!(${limited(id) ? "Set()" : "0"}) // ${comment(labelOf(map.nodes.get(id)))}${limited(id) ? `: ${Number(places(id))} at most` : ""}`]),
+    ["// Who set the app up, and who may play which part", 'contract App(@"people", ret) = {', "  for (@named <<- roles) { ret!((owner, named)) }", "}"],
     ["// How many cases there have been", 'contract App(@"cases", ret) = {', "  for (@all <<- cases) { ret!(all.size()) }", "}"],
     ["// One case: its answers, who acted, what is open and what happened", 'contract App(@"see", @n, ret) = {', "  for (@all <<- cases) {",
       "    match all.get(n) { Nil => { ret!(Nil) } case => { for (@c <<- @case) { ret!(c) } } }", "  }", "}"],
@@ -349,7 +350,7 @@ export function rholangOfApp(design, registry) {
 //   App!("start", role, *deployerId, [answers], *ret)      begin; answers (true, case number) or (false, reason)
 //   App!("act", case, role, *deployerId, [answers], *ret)  do what is waiting for you
 ${lateness.length ? '//   App!("late", case, role, *deployerId, *ret)            point out that time is up\n' : ""}//   App!("name", role, address, *deployerId, *ret)         say who plays a part (whoever set this up)
-//   App!("see", case, *ret)   App!("cases", *ret)   App!("look", record or part, *ret)
+//   App!("see", case, *ret)   App!("cases", *ret)   App!("look", record or part, *ret)   App!("people", *ret)
 //
 // Anybody can start as: ${starts.join(", ")}. Every other part needs a name first.
 // Everything in a case can be read by anyone. A deployer id is passed on while a

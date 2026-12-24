@@ -4,14 +4,23 @@
 // rest of the page:
 //   design(), registry()   what is drawn now
 //   show(light)            light the drawing: { visited, last } or null
-//   goTo({ key }), download(name, text)
+//   goTo({ key }), download(name, text), copy(text, message), saved { get, set }
+//   link(extra)            a link to the drawing, with more after it
+//
+// The app runs in this page, for trying it out, or on a test network, for
+// people at different computers. Then app.me is the person in this browser.
 
 import { notesOfApp, problemsOfApp, rholangOfApp } from "./app-contract.js";
+import { isAddress, isApp, openApp, putApp } from "./app-net.js";
 import { startApp } from "./app-run.js";
 import { ASK_TYPES } from "./logic.js";
+import { TESTNET, connect, newSecret } from "./network.js";
 import { labelOf, mapOf } from "./process.js";
 
 const PACE = 650;
+const LOOK_AGAIN = 8000; // how often the network is asked for news
+const SECRET_KEY = "vrb-test-key";
+const APPS_KEY = "vrb-testnet-apps";
 
 export function createAppView(section, h, page) {
   let app = null; // the running app
@@ -23,12 +32,21 @@ export function createAppView(section, h, page) {
   let map = null;
   let line = ""; // the last thing said
   let bad = false;
+  let asking = false; // about to put the app on the network
+  let link = ""; // where others open the running app
+  let timer = null;
   const typed = {}; // answers being typed, kept across redraws
 
   const button = (text, onclick, props = {}) => h("button", { type: "button", className: "button small", onclick, disabled: busy, ...props }, text);
   const title = (id) => (map.nodes.has(id) ? labelOf(map.nodes.get(id)) : id);
-  // "buyer 1" is shown as "Buyer 1".
-  const personName = (name) => {
+  // "buyer 1" is shown as "Buyer 1". On a network a person is an address, and `role` is what they do here.
+  const personName = (name, role) => {
+    if (app.me && isAddress(name)) {
+      const part = role ?? Object.keys(app.named).find((id) => app.named[id].includes(name))
+        ?? cases.flatMap((item) => Object.entries(item.who)).find(([, who]) => who === name)?.[0];
+      const who = name === app.me ? "you" : `${name.slice(0, 6)}…${name.slice(-4)}`;
+      return part ? `${title(part)} (${who})` : who;
+    }
     const person = app.people.find((item) => item.name === name);
     return person ? `${title(person.actor)}${name.slice(person.actor.length)}` : name;
   };
@@ -43,7 +61,7 @@ export function createAppView(section, h, page) {
   const sentence = (...step) => words(...step).replace(/([?!…])\.$/, "$1");
 
   function words(item, [id, ok, why], edge = edges().get(id)) {
-    if (why === "acts") return `${personName(item.who[id] ?? id)} has answered.`;
+    if (why === "acts") return `${personName(item.who[id] ?? id, id)} has answered.`;
     if (!edge) return id;
     const to = title(edge.to);
     const verb = edge.verb && edge.verb !== "uses" ? `“${edge.verb}”` : "";
@@ -58,19 +76,22 @@ export function createAppView(section, h, page) {
     const steps = item.log.slice(0, upTo).filter(([, , why]) => why !== "acts");
     const [id, ok] = steps.at(-1) ?? [];
     const edge = edges().get(id);
-    page.show({ text: line, bad, visited: steps.map(([edgeId]) => edgeId), last: edge ? { edge: id, to: edge.to, ok, name: item.who[item.log[0]?.[0]] ?? "" } : null });
+    page.show({ text: line, bad, visited: steps.map(([edgeId]) => edgeId), last: edge ? { edge: id, to: edge.to, ok, name: app.me ? "app" : item.who[item.log[0]?.[0]] ?? "" } : null });
   };
 
   const wait = (time) => new Promise((resolve) => { setTimeout(resolve, time); });
 
   // Ask the contract how things are, then play what is new on the drawing.
   async function refresh(mine, number) {
-    const before = cases.find((item) => item.number === number)?.log.length ?? 0;
-    const fresh = await app.cases();
-    const holds = await Promise.all(page.design().components.concat(page.design().resources).map(async ({ id }) => [id, await app.look(id)]));
+    const known = new Map(cases.map((item) => [item.number, item.log.length]));
+    const fresh = await app.read();
     if (mine !== turn) return;
-    cases = fresh;
-    memory = holds.filter(([, value]) => value !== null);
+    if (!fresh) throw new Error(`The app is not on the ${app.chain.net.name}. Perhaps it is still on its way: try the link again in a minute.`);
+    cases = fresh.cases;
+    memory = fresh.holds;
+    // Without a number: the case where somebody else did something.
+    number ??= cases.findLast((item) => item.log.length !== known.get(item.number))?.number;
+    const before = known.get(number) ?? 0;
     const item = cases.find((entry) => entry.number === number);
     if (!item) return;
     shown = number;
@@ -98,7 +119,11 @@ export function createAppView(section, h, page) {
       if (answer && !answer.ok) {
         line = `The app says no: ${answer.reason}.`;
         bad = true;
-      } else await refresh(mine, answer?.number ?? number);
+      } else {
+        if (app.me) line = "Done.";
+        bad = false;
+        await refresh(mine, answer?.number ?? number);
+      }
     } catch (error) {
       if (mine !== turn) return;
       line = error.message;
@@ -107,6 +132,120 @@ export function createAppView(section, h, page) {
     if (mine !== turn) return;
     busy = false;
     render();
+  }
+
+  // ── On a network ─────────────────────────────────────────────────────────
+
+  const progress = (text) => {
+    line = text;
+    const status = section.querySelector(".app-line");
+    if (status) status.textContent = text;
+  };
+
+  // The key is made here and stays here. It holds test money only.
+  function secret() {
+    const kept = page.saved.get(SECRET_KEY);
+    if (kept) return kept;
+    const made = newSecret();
+    page.saved.set(SECRET_KEY, made);
+    return made;
+  }
+
+  const myApps = () => {
+    try { return JSON.parse(page.saved.get(APPS_KEY)) ?? []; } catch { return []; }
+  };
+
+  // Put the drawing on the network, or open an app that is already there.
+  async function onNetwork(there) {
+    stop();
+    const mine = turn;
+    busy = true;
+    line = `Asking the ${TESTNET.name}…`;
+    render();
+    const say = (text) => { if (mine === turn) progress(text); };
+    try {
+      map = mapOf(page.design(), page.registry());
+      const chain = await connect({ secret: secret() });
+      if (mine !== turn) return;
+      if (there && !chain.genesis.startsWith(there.chain)) throw new Error(`The ${TESTNET.name} was started afresh since this app was put there, so the app is gone. Whoever has the drawing can put it there again.`);
+      const design = structuredClone(page.design());
+      const uri = there?.uri ?? await putApp(chain, design, page.registry(), say);
+      const where = await page.link(`&app=${uri}&chain=${chain.genesis.slice(0, 16)}`, design);
+      if (!there) {
+        const entry = { name: design.app.name || "An app", at: new Date().toISOString(), link: where };
+        page.saved.set(APPS_KEY, JSON.stringify([entry, ...myApps()].slice(0, 8)));
+      }
+      if (mine !== turn) return;
+      app = await openApp(chain, uri, design, page.registry(), say);
+      link = where;
+      await refresh(mine, 0);
+      if (mine !== turn) return;
+      line = there ? "This app is on the testnet. You are using the real one." : "The app is on the testnet. Send the link to the people who will use it.";
+      timer = setInterval(news, LOOK_AGAIN);
+    } catch (error) {
+      if (mine !== turn) return;
+      app = null;
+      line = error.message;
+      bad = true;
+    }
+    busy = false;
+    render();
+  }
+
+  // Other people act too. Look for that now and then, while somebody is looking at the page.
+  let looking = false;
+  async function news() {
+    if (busy || looking || document.hidden) return;
+    const mine = turn;
+    looking = true;
+    const now = () => JSON.stringify([cases, memory, app.named, app.number]);
+    const before = now();
+    try {
+      await refresh(mine);
+      if (mine === turn && !busy && now() !== before) render();
+    } catch (error) {
+      if (mine === turn && !busy) progress(error.message);
+    }
+    looking = false;
+  }
+
+  function networkOffer() {
+    return h("div", { className: "network-box" },
+      h("h3", {}, "Put it on the testnet?"),
+      h("ul", {},
+        h("li", {}, `People can then use this app together, each from their own computer. It goes to the ${TESTNET.name} (${new URL(TESTNET.url).host}), and it cannot be taken back or changed there.`),
+        h("li", {}, "Anybody can read everything that is written in it. Do not use real names, secrets or anything private."),
+        h("li", {}, "It is paid with free test money, which is worth nothing. This browser makes its own test key for that and keeps it. You need no wallet."),
+        h("li", {}, "The testnet is for trying things out. It can be wiped at any time, and nobody has reviewed this app.")),
+      h("div", { className: "add-row" },
+        button("Put it there", () => { asking = false; onNetwork(); }, { className: "button primary" }),
+        button("Not now", () => { asking = false; render(); }, { className: "button" })));
+  }
+
+  function networkBox() {
+    const others = app.roles.filter((role) => !app.starts.includes(role) && app.active.includes(role));
+    const mineToName = app.owner === app.me;
+    const copyAddress = button("Copy my address", () => page.copy(app.me, "Address copied."));
+    const add = (role, address) => doing(async () => {
+      if (!isAddress(address)) throw new Error("That is not an address. It begins with 1111. The other person finds it on their page, under “Copy my address”.");
+      const answer = await app.name({ role, address });
+      if (answer.ok) typed[`name/${role}`] = "";
+      return answer;
+    });
+    return h("div", { className: "network-box" },
+      h("div", { className: "add-row" },
+        h("strong", {}, "On the testnet"),
+        button("Copy the link for others", () => page.copy(link, "Link copied. Whoever opens it uses this same app.")), copyAddress),
+      h("p", { className: "panel-note" }, `Your address here: ${app.me}`),
+      others.length > 0 && h("div", {}, h("h3", {}, "Who may do what"),
+        h("p", { className: "panel-note" }, mineToName ? "Ask people for their address, and give each part to somebody. A part once given cannot be taken away."
+          : "Whoever put the app here gives out the parts. To get one, send them your address."),
+        h("ul", { className: "parts" }, others.map((role) => h("li", {}, h("strong", {}, title(role)), " ",
+          h("span", {}, (app.named[role] ?? []).map((name) => (name === app.me ? "you" : `${name.slice(0, 6)}…${name.slice(-4)}`)).join(", ") || "nobody yet"),
+          mineToName && h("form", { className: "add-row", onsubmit: (event) => { event.preventDefault(); add(role, (typed[`name/${role}`] ?? "").trim()); } },
+            h("input", { type: "text", placeholder: "their address, 1111…", "aria-label": `Address of a ${title(role)}`, value: typed[`name/${role}`] ?? "", oninput: (event) => { typed[`name/${role}`] = event.target.value; } }),
+            h("button", { type: "submit", className: "button small", disabled: busy }, "Give"),
+            !(app.named[role] ?? []).includes(app.me) && button("I do this myself", () => add(role, app.me))))))));
   }
 
   async function begin() {
@@ -135,6 +274,9 @@ export function createAppView(section, h, page) {
 
   function stop() {
     turn += 1;
+    clearInterval(timer);
+    asking = false;
+    link = "";
     if (app || shown) page.show(null);
     app = null;
     busy = false;
@@ -150,13 +292,13 @@ export function createAppView(section, h, page) {
   function question(ask, key) {
     const label = `${ask.name} (${ASK_TYPES[ask.type]})`;
     const keep = (event) => { typed[key] = event.target.value; };
-    if (ask.type === "yesno" || ask.type === "person") {
+    if (ask.type === "yesno" || (ask.type === "person" && !app.me)) {
       const options = ask.type === "yesno" ? [["yes", "yes"], ["no", "no"]] : app.people.map(({ name }) => [name, personName(name)]);
       typed[key] = options.some(([value]) => value === typed[key]) ? typed[key] : options[0]?.[0];
       return h("label", {}, label, h("select", { onchange: keep }, options.map(([value, text]) => new Option(text, value, false, value === typed[key]))));
     }
     return h("label", {}, label, h("input", { type: ask.type === "number" ? "number" : "text", min: 0, step: 1, required: true, value: typed[key] ?? "", oninput: keep,
-      ...(ask.type === "text" && { pattern: '[^"]*', title: "Words without a double quote" }) }));
+      ...(ask.type === "person" && { placeholder: "their address, 1111…" }), ...(ask.type === "text" && { pattern: '[^"]*', title: "Words without a double quote" }) }));
   }
 
   function task(person, number, heading, send) {
@@ -182,7 +324,7 @@ export function createAppView(section, h, page) {
       .map(([id]) => `Case ${item.number}: ${edges().get(id).verb || "done"}`)).slice(-3);
     const begins = app.starts.includes(role);
     return h("div", { className: "person-card" },
-      h("h3", {}, personName(person.name)),
+      h("h3", {}, personName(person.name, role)),
       mine.map((item) => task(person, item.number, what(item), (inputs) => app.act({ person: person.name, role, number: item.number, inputs }))),
       begins && !mine.length && task(person, 0, "Start something new", (inputs) => app.start({ person: person.name, role, inputs })),
       !begins && !mine.length && h("p", { className: "muted" }, "Nothing to do now."),
@@ -203,7 +345,7 @@ export function createAppView(section, h, page) {
       h("button", { type: "button", className: "text-button", onclick: () => { shown = item.number; line = sentence(item, item.log.at(-1)); bad = !item.log.at(-1)[1]; light(item); render(); } }, `Case ${item.number}: ${state}`),
       facts && h("small", {}, facts),
       limits(item).map(({ role, left }) => (left > 0 ? h("small", {}, `${title(role)} has ${left} block${left === 1 ? "" : "s"} left.`)
-        : button(`Say that ${title(role)} is too late`, () => doing(() => app.late({ person: app.people[0].name, role, number: item.number }), item.number)))),
+        : button(`Say that ${title(role)} is too late`, () => doing(() => app.late({ person: app.people[0]?.name, role, number: item.number }), item.number)))),
       item.number === shown && h("ol", { className: "trace" }, item.log.map((step) => h("li", { className: step[1] ? "" : "refused" }, sentence(item, step)))));
   }
 
@@ -212,10 +354,12 @@ export function createAppView(section, h, page) {
     const problems = problemsOfApp(page.design(), page.registry());
     const slug = page.design().app.slug || "app";
     const head = h("div", { className: "panel-head" },
-      h("div", {}, h("h2", {}, "Try the app"),
-        h("p", { className: "panel-note" }, "The whole drawing runs as one contract, on rholo's own interpreter in this page. It is not on a network: nothing is paid, signed or sent.")),
+      h("div", {}, h("h2", {}, app?.me ? "The app on the testnet" : "Try the app"),
+        h("p", { className: "panel-note" }, app?.me ? "This is the real app, on a public test network. What you do here others see, and it is paid with test money that is worth nothing."
+          : "The whole drawing runs as one contract, on rholo's own interpreter in this page. That is not a network: nothing is paid, signed or sent, until you put it on the testnet.")),
       h("div", { className: "add-row" },
-        problems.length === 0 && button(app ? "Start over" : "Start the app", begin, { className: `button${app ? "" : " primary"}` }),
+        problems.length === 0 && button(app?.me ? "Try it in this page" : app ? "Start over" : "Start the app", begin, { className: `button${app ? "" : " primary"}` }),
+        problems.length === 0 && !app?.me && button("Put it on the testnet", () => { asking = true; render(); section.querySelector(".network-box")?.scrollIntoView({ block: "nearest" }); }, { className: "button" }),
         problems.length === 0 && h("button", { type: "button", className: "button", onclick: () => page.download(`${slug}.rho`, rholangOfApp(page.design(), page.registry())) }, "Download the app")));
     const body = [];
     if (problems.length) {
@@ -225,16 +369,23 @@ export function createAppView(section, h, page) {
       body.push(...notesOfApp(page.design(), page.registry()).map((text) => h("p", { className: "panel-note" }, text)));
       if (line) body.push(h("p", { className: `app-line${bad ? " bad" : ""}`, role: "status" }, line));
     }
+    if (asking && !problems.length) body.push(networkOffer());
+    if (app?.me) body.push(networkBox());
     if (app) {
       const timed = [...map.late.values()].some((list) => list.length);
-      body.push(h("div", { className: "people" }, app.people.filter(({ name, actor }) => app.active.includes(actor) && (app.starts.includes(actor) || name.endsWith(" 1"))).map(personCard)),
+      body.push(h("div", { className: "people" }, app.people.filter(({ name, actor }) => app.active.includes(actor) && (app.me || app.starts.includes(actor) || name.endsWith(" 1"))).map(personCard)),
         h("div", { className: "app-facts" },
           h("div", {}, h("h3", {}, "What is going on"), cases.length ? h("ul", { className: "cases" }, [...cases].reverse().map(caseCard)) : h("p", { className: "muted" }, "Nothing yet.")),
           h("div", {},
             memory.length > 0 && h("div", {}, h("h3", {}, "What the app remembers"), h("ul", { className: "cards" }, memory.map(([id, value]) => h("li", { className: "card record" },
               h("strong", {}, title(id)), typeof value === "object" && !Array.isArray(value)
                 ? Object.entries(value).map(([name, item]) => h("span", {}, `${name}: ${say(item)}`)) : h("span", {}, recordText(id, value)))))),
-            timed && h("div", {}, h("h3", {}, `Time: block ${app.block()}`), button("Let 5 blocks go by", () => { app.wait(5); render(); })))));
+            timed && h("div", {}, h("h3", {}, `Time: block ${app.block()}`), app.me ? h("p", { className: "panel-note" }, "On the testnet a new block comes only when somebody, anybody, does something there.") : button("Let 5 blocks go by", () => { app.wait(5); render(); })))));
+    }
+    const apps = app?.me ? [] : myApps();
+    if (apps.length) {
+      body.push(h("div", { className: "my-apps" }, h("h3", {}, "Put on the testnet from this browser"),
+        h("ul", {}, apps.map(({ name, at, link: href }) => h("li", {}, h("a", { href }, name), h("small", {}, ` ${new Date(at).toLocaleString()}`))))));
     }
     section.replaceChildren(head, ...body.filter(Boolean));
     if (at >= 0) [...section.querySelectorAll("input, select, button")][at]?.focus({ preventScroll: true });
@@ -245,5 +396,14 @@ export function createAppView(section, h, page) {
     return places > 0 ? `${value} of ${places} taken` : `changed ${value} time${value === 1 ? "" : "s"}`;
   }
 
-  return { render, stop };
+  /** Open an app somebody put on the network, from the end of a link: "&app=…&chain=…". */
+  function open(extra) {
+    const wanted = new URLSearchParams(extra);
+    const chain = wanted.get("chain") ?? "";
+    if (!isApp(wanted.get("app")) || !/^[0-9a-f]{16}$/.test(chain)) throw new Error("It is damaged or cut short.");
+    section.scrollIntoView({ block: "start" });
+    return onNetwork({ uri: wanted.get("app"), chain });
+  }
+
+  return { render, stop, open };
 }

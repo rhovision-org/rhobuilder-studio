@@ -27,9 +27,9 @@ The page opens on a process graph. Everything happens on that graph.
    **Save design.json** for the `rhobuilder` command, or **Copy link** to send the whole design to somebody.
    **Open** reads any `rhobuilder.design/v1` file and keeps fields it does not know.
 
-Every run is a **model trace only, not Rholo execution evidence**. The page does not prove or deploy an app,
-and the generated contracts are scaffolds until you write what the new parts do. No wallet, key, chain or
-server is needed, and designs stay in the browser.
+Every run on the drawing is a **model trace only, not Rholo execution evidence**. The page does not prove an app,
+and the generated contracts are scaffolds until you write what the new parts do. Drawing and trying out need no
+wallet, key, chain or server, and designs stay in the browser. Only **Put it on the testnet** uses a network.
 
 ### How a run works
 
@@ -76,12 +76,33 @@ reviewed the contract. **Play** and **Try every order** still use the model trac
 treats every way out of a decision as possible.
 
 Not covered yet: real money, existing rholo blocks (they say yes to everything, and the page says which), private answers
-(everything in a case can be read by anyone), a process inside a process, and putting the app on a network.
+(everything in a case can be read by anyone), and a process inside a process.
+
+### Put it on the testnet
+
+**Put it on the testnet** (next to **Start the app**, at every level) sends the same contract to rholo's public test network,
+[testnet.rhobot.net](https://github.com/rhovision-org/rholo/blob/dev/docs/src/node/testnet.md), so that people can use the app
+from different computers.
+
+1. Press it, read what it means, and press **Put it there**. The page gets free test money and sends the app.
+2. **Copy the link for others** gives a link with the drawing and the app's address. Whoever opens it uses that same app.
+   Anybody with the link can begin.
+3. The other parts are given out by whoever put the app there. People press **Copy my address** and send it to them, and they
+   paste it under **Who may do what**. The contract checks this, not the page.
+4. Each person sees what waits for them, and the page looks for news every few seconds.
+
+Every browser makes its own key for this and keeps it in its own storage. Only signatures leave the browser, and each is
+valid on this one chain only. The key is for test money: clearing the browser's data loses it, and with it the person's parts.
+Everything in an app can be read by anybody. An app on the network cannot be changed or taken back, a part once given cannot be
+taken away, and the testnet can be wiped at any time. A changed drawing is a new app. The link's drawing is not checked against
+the contract, so open links only from people you trust. There is no mainnet and no real money here.
 
 | File | Part |
 |---|---|
 | `src/app-contract.js` | what is missing from a drawing, and the Rholang it becomes |
 | `src/app-run.js` | the running app: begin, act, too late, look |
+| `src/network.js` | the client for a rholo node: signs with rholo's own code, sends, and waits for the answer |
+| `src/app-net.js` | the same app on a network, for one person at a time |
 | `src/app-view.js`, `app-view.css` | the to-do list for each person |
 | `src/flow-form.js` | questions, conditions and time limits on a connection |
 
@@ -243,7 +264,7 @@ concrete test. This repository can then adapt without changing the core roadmap 
 
 | Gate | Status | Evidence |
 |---|---|---|
-| **A01** Wallet-free design | Pass | Static browser app; no keys, wallet, chain or wallet library |
+| **A01** Wallet-free design | Pass | Drawing, checking and trying out use no keys, wallet or chain. A test key is made only for **Put it on the testnet** |
 | **A06** Reuse fidelity | Pass | `rshare.booking` and `rcash.account-factory` loaded from vendored `primitives.json` |
 | **A08** Races visible | Pass | Typed connections, one line per shared record, the conflict marked on the graph |
 | **A09** Intentional contention | Pass | Controlled contention is told apart from a confirmed defect |
