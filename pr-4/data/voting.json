@@ -1,0 +1,217 @@
+{
+  "schema": "rhobuilder.design/v1",
+  "app": {
+    "name": "Village vote",
+    "slug": "village-vote",
+    "summary": "Neighbours vote once each on a shared question.",
+    "networks": [
+      "devnet"
+    ]
+  },
+  "uniqueValue": "One vote for each neighbour, counted in the open.",
+  "actors": [
+    {
+      "id": "neighbour",
+      "capabilities": [
+        "cast"
+      ],
+      "label": "Neighbour"
+    },
+    {
+      "id": "organiser",
+      "capabilities": [
+        "close"
+      ],
+      "label": "Organiser"
+    }
+  ],
+  "resources": [],
+  "components": [
+    {
+      "id": "vote",
+      "tag": "new",
+      "kind": "custom",
+      "whyUnique": "No existing block counts one vote for each person.",
+      "noRegisteredAlternative": [
+        "rgen.identity-directory"
+      ],
+      "arms": [
+        "cast",
+        "close"
+      ],
+      "leanStatus": "owed"
+    }
+  ],
+  "conservation": [],
+  "concurrency": [],
+  "remedies": [],
+  "acceptance": [
+    {
+      "id": "one-each",
+      "given": "an open vote",
+      "when": "a neighbour votes twice",
+      "then": "the second vote is refused and the count stays the same",
+      "components": [],
+      "arms": [
+        "vote.cast"
+      ]
+    },
+    {
+      "id": "only-while-open",
+      "given": "a vote that is closed",
+      "when": "a neighbour votes",
+      "then": "the vote is refused",
+      "components": [],
+      "arms": [
+        "vote.cast",
+        "vote.close"
+      ]
+    }
+  ],
+  "graph": {
+    "vertices": [
+      {
+        "id": "neighbour",
+        "owner": "app",
+        "kind": "actor"
+      },
+      {
+        "id": "vote",
+        "owner": "app",
+        "kind": "adapter"
+      },
+      {
+        "id": "organiser",
+        "owner": "app",
+        "kind": "actor"
+      }
+    ],
+    "edges": [
+      {
+        "id": "neighbour-cast-vote",
+        "from": "neighbour",
+        "to": "vote",
+        "verb": "cast",
+        "kind": "call"
+      },
+      {
+        "id": "organiser-close-vote",
+        "from": "organiser",
+        "to": "vote",
+        "verb": "close",
+        "kind": "call"
+      }
+    ]
+  },
+  "studio": {
+    "id": "village-vote",
+    "title": "Village vote",
+    "caption": "The vote is a new part that answers for itself.",
+    "layout": {},
+    "logic": {
+      "vote": {
+        "setUpBy": "organiser",
+        "memory": [
+          {
+            "name": "open",
+            "type": "yesno",
+            "start": true
+          },
+          {
+            "name": "voters",
+            "type": "list"
+          },
+          {
+            "name": "tally",
+            "type": "counts"
+          }
+        ],
+        "actions": {
+          "cast": {
+            "who": "anyone",
+            "asks": [
+              {
+                "name": "choice",
+                "type": "text"
+              }
+            ],
+            "rules": [
+              {
+                "what": {
+                  "from": "memory",
+                  "name": "open"
+                },
+                "is": "is",
+                "value": {
+                  "from": "fixed",
+                  "value": true
+                },
+                "otherwise": "the vote is not open"
+              },
+              {
+                "what": {
+                  "from": "memory",
+                  "name": "voters"
+                },
+                "is": "hasNot",
+                "value": {
+                  "from": "caller"
+                },
+                "otherwise": "you have already voted"
+              }
+            ],
+            "steps": [
+              {
+                "do": "put",
+                "memory": "voters",
+                "value": {
+                  "from": "caller"
+                }
+              },
+              {
+                "do": "add",
+                "memory": "tally",
+                "key": {
+                  "from": "ask",
+                  "name": "choice"
+                },
+                "value": {
+                  "from": "fixed",
+                  "value": 1
+                }
+              }
+            ]
+          },
+          "close": {
+            "who": "owner",
+            "asks": [],
+            "rules": [
+              {
+                "what": {
+                  "from": "memory",
+                  "name": "open"
+                },
+                "is": "is",
+                "value": {
+                  "from": "fixed",
+                  "value": true
+                },
+                "otherwise": "the vote is not open"
+              }
+            ],
+            "steps": [
+              {
+                "do": "set",
+                "memory": "open",
+                "value": {
+                  "from": "fixed",
+                  "value": false
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
