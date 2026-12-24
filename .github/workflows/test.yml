@@ -22,12 +22,13 @@ jobs:
           node-version: 24
       - name: Build static demo
         run: npm run build
-      - name: Test simulation, vendored data and the upstream tether
+      - name: Test the model, vendored data and the upstream tether
         run: npm test
       - name: Check static app syntax
         run: |
           node --check src/app.js
-          node --check src/simulation.js
+          node --check src/process.js
+          node --check src/trust-view.js
           node --check scripts/upstream.mjs
 
   rhobuilder-alignment:
@@ -41,6 +42,55 @@ jobs:
           node-version: 24
       - name: Check alignment with rhovision-org/rhobuilder
         run: node scripts/upstream.mjs check
+
+  # The committed engine must behave like rhobuilder at the pinned commit, and
+  # so must one built from the source in engine/.
+  engine-parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Read the pinned rhobuilder commit
+        id: pin
+        run: echo "rev=$(sed -n 's/^rhobuilder-core.*rev = "\([0-9a-f]\{40\}\)".*/\1/p' engine/Cargo.toml)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: rhovision-org/rhobuilder
+          ref: ${{ steps.pin.outputs.rev }}
+          path: .rhobuilder
+          persist-credentials: false
+      - name: Build rhobuilder
+        working-directory: .rhobuilder
+        run: cargo build --locked -p rhobuilder-cli
+      - name: Compare the committed engine with the command
+        run: node scripts/engine-parity.mjs .rhobuilder engine/engine.wasm
+      - name: Rebuild the engine and compare again
+        run: |
+          scripts/build-engine.sh "$RUNNER_TEMP/engine.wasm"
+          node scripts/engine-parity.mjs .rhobuilder "$RUNNER_TEMP/engine.wasm"
+
+  # The logic tests above run on the committed interpreter. Run them again on one
+  # built from the source in runner/ and the pinned rholo commit.
+  runner-from-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install protoc and wasm-bindgen
+        run: |
+          sudo apt-get update && sudo apt-get install -y protobuf-compiler
+          version="$(sed -n 's/^wasm-bindgen = "=\(.*\)"/\1/p' runner/Cargo.toml)"
+          name="wasm-bindgen-$version-x86_64-unknown-linux-musl"
+          curl -fsSL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/$version/$name.tar.gz" | tar xz -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/$name" >> "$GITHUB_PATH"
+      - name: Rebuild the interpreter
+        run: scripts/build-runner.sh
+      - name: Run the logic tests on it
+        run: node --test tests/logic.test.mjs
 
   formal-model:
     runs-on: ubuntu-latest

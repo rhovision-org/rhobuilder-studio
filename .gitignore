@@ -5,3 +5,6 @@ test-results/
 playwright-report/
 dist/
 .upstream/
+engine/target/
+runner/target/
+.rhobuilder/

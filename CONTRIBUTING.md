@@ -84,6 +84,11 @@ node scripts/upstream.mjs sync --upstream-dir ../rhobuilder   # uses that checko
   changed a file Visual RhoBuilder consumes and Visual RhoBuilder hasn't synced yet. Merging the sync PR turns it green.
   Upstream commits that touch nothing Visual RhoBuilder consumes are not drift.
 - The sync reads rhobuilder only, through a cache in `.upstream/` (gitignored).
+- **The engine has its own pin, which the sync does not move.** `engine/Cargo.toml` names the rhobuilder
+  commit that `engine/engine.wasm` is built from, and neither the sync nor `npm run check` looks at it.
+  Bump it by hand: change both `rev` values, run
+  `cargo update -p rhobuilder-core -p rhobuilder-registry` in `engine/`, then `npm run engine:build`,
+  and commit all three files. The `engine-parity` CI job compares the result with rhobuilder at that commit.
 
 ## Without the network
 

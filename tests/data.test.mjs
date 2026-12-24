@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { loadEngine } from "../src/engine.js";
 
 const load = (name) => JSON.parse(readFileSync(new URL(`../data/${name}`, import.meta.url), "utf8"));
 const sha256 = (name) =>
@@ -13,6 +14,8 @@ const primitives = load("primitives.json");
 const booking = load("booking.json");
 const faulty = load("faulty-booking.json");
 const safe = load("safe-booking.json");
+const ticket = load("ticket-sale.json");
+const check = await loadEngine(readFileSync(new URL("../engine/engine.wasm", import.meta.url)));
 const sources = load("SOURCES.json");
 
 test("vendored upstream files match their recorded source hashes", () => {
@@ -42,10 +45,10 @@ test("booking fixture remains the upstream rhobuilder.design/v1 fixture", () => 
 for (const [label, design] of [
   ["faulty", faulty],
   ["safe", safe],
+  ["ticket sale", ticket],
 ]) {
-  test(`${label} design references only registered primitives and valid graph endpoints`, () => {
+  test(`${label} design references only registered primitives and valid graph endpoints, and passes rhobuilder`, () => {
     assert.equal(design.schema, "rhobuilder.design/v1");
-    assert.equal(design.studio.derivedFrom, "booking.json");
     const registryIds = new Set(primitives.primitives.map((primitive) => primitive.id));
     for (const component of design.components) {
       assert.ok(registryIds.has(component.primitive), `${component.id} -> ${component.primitive}`);
@@ -56,34 +59,10 @@ for (const [label, design] of [
       assert.ok(vertices.has(edge.to), `edge ${edge.id} to`);
       assert.ok(["data", "causal", "resource", "authority", "exclusion", "recovery"].includes(edge.kind));
     }
-    for (const race of design.races) {
-      for (const edgeId of race.edges) {
-        assert.ok(design.graph.edges.some((edge) => edge.id === edgeId), `${race.id} edge ${edgeId}`);
-      }
-    }
-    assert.ok(design.simulation.schedules["A-first"]);
-    assert.ok(design.simulation.schedules["B-first"]);
-    for (const eventId of Object.values(design.simulation.schedules).flat()) {
-      assert.ok(design.simulation.events[eventId], `missing event ${eventId}`);
-    }
+    const report = check(JSON.stringify(design), JSON.stringify(primitives));
+    assert.equal(report.ok, true, JSON.stringify(report.validation));
   });
 }
-
-test("the faulty model names R-001 as expected contention and R-002 as the defect", () => {
-  assert.deepEqual(
-    faulty.races.map((race) => [race.id, race.severity]),
-    [
-      ["R-001", "expected"],
-      ["R-002", "violation"],
-    ],
-  );
-});
-
-test("the safe model carries the owner-mediated pattern and marks R-002 repaired", () => {
-  assert.equal(safe.safePattern.id, "owner-mediated");
-  assert.equal(safe.safePattern.repairs[0], "R-002");
-  assert.equal(safe.races.find((race) => race.id === "R-002").severity, "resolved");
-});
 
 test("the demo interface includes a direct feedback issue link", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");

@@ -15,6 +15,8 @@
     "upstream:check": "node scripts/upstream.mjs check",
     "upstream:sync": "node scripts/upstream.mjs sync",
     "hooks:install": "git config core.hooksPath .githooks && echo 'pre-push hook installed (.githooks/pre-push)'",
-    "prepare": "git config core.hooksPath .githooks 2>/dev/null || true"
+    "prepare": "git config core.hooksPath .githooks 2>/dev/null || true",
+    "engine:build": "scripts/build-engine.sh",
+    "runner:build": "scripts/build-runner.sh"
   }
 }
