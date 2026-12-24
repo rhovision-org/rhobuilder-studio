@@ -299,7 +299,7 @@ function subtitle(node) {
   if (node.type === "actor") return "person or group";
   if (isRecord(node)) return recordNote(node.id);
   if (node.type === "shared") return `shared · ${node.item.owner}`;
-  if (node.type === "component") return memoryNote(node.id) ?? ratingNote(node.id) ?? node.item.primitive ?? TAG_WORDS[node.item.tag] ?? node.item.tag;
+  if (node.type === "component") return ratingNote(node.id) ?? memoryNote(node.id) ?? node.item.primitive ?? TAG_WORDS[node.item.tag] ?? node.item.tag;
   return STEP_NOTES[node.item.kind] ?? (node.item.kind || "part");
 }
 
