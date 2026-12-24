@@ -1,7 +1,8 @@
 name: pr-preview
 
 # Every PR from this repository gets a live preview of the built site at
-#   https://<owner>.github.io/<repo>/pr-<number>/
+#   https://visual.rholo.org/pr-<number>/ (the Pages site's custom domain; falls
+#   back to https://<owner>.github.io/<repo>/pr-<number>/ when there is none)
 # refreshed on each push and removed when the PR closes, so a reviewer can try
 # the interface in a browser with nothing installed. A comment on the PR carries
 # the link. PRs from forks are skipped: their token cannot publish.
@@ -69,7 +70,9 @@ jobs:
         run: |
           set -euo pipefail
           owner="${GITHUB_REPOSITORY%%/*}"; repo="${GITHUB_REPOSITORY#*/}"
-          url="https://${owner,,}.github.io/${repo}/pr-${PR}/"
+          base_url=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq '.html_url // empty' 2>/dev/null || true)
+          [ -n "$base_url" ] || base_url="https://${owner,,}.github.io/${repo}/"
+          url="${base_url%/}/pr-${PR}/"
           body="<!-- pr-preview -->
           **Preview:** ${url}
 

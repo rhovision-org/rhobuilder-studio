@@ -2,7 +2,7 @@
 
 **Demo v0.1 — draw how an app works, run it step by step on the same graph, and get a design rhobuilder accepts.**
 
-Live demo: **https://rhovision-org.github.io/visual-rhobuilder/**
+Live demo: **https://visual.rholo.org/**
 
 Owner: **@jimscarver**. This repository is the dedicated visual surface for RhoBuilder designs. It consumes
 RhoBuilder through stable seams and does not add crates, renderer ABIs or publication protocols to
@@ -101,7 +101,7 @@ collective is what forms between members who stay themselves. **Trust is built, 
 | [rholo](https://github.com/rhovision-org/rholo) | [rholo.org](https://rholo.org) | **The record**: the chain node that keeps what a group decides when it has to last. Opt-in; rooms work without it |
 | [BYOID](https://github.com/rhovision-org/BYOID) | [rhovision-org.github.io/BYOID](https://rhovision-org.github.io/BYOID/) | **Your identity**, owned by you and carried into every room, group and app |
 | [rhobuilder](https://github.com/rhovision-org/rhobuilder) | [rhovision-org.github.io/rhobuilder](https://rhovision-org.github.io/rhobuilder/) | **Your group's apps**: design the new part of a rholo app and reuse what already exists |
-| **visual-rhobuilder** (this repository) | [rhovision-org.github.io/visual-rhobuilder](https://rhovision-org.github.io/visual-rhobuilder/) | **See an app design** and its races before anything is deployed, with no wallet |
+| **visual-rhobuilder** (this repository) | [visual.rholo.org](https://visual.rholo.org/) | **See an app design** and its races before anything is deployed, with no wallet |
 | [r-gen](https://github.com/rhovision-org/r-gen) | [rhovision-org.github.io/r-gen](https://rhovision-org.github.io/r-gen/) | **Work a community judges together**: claims, validations and provenance (CoEngineers and Ingenesist) |
 | [rhovision-org.github.io](https://github.com/rhovision-org/rhovision-org.github.io) | [rhovision-org.github.io](https://rhovision-org.github.io/) | **Rholang documentation**, the language the collective's contracts are written in |
 | [jimscarver.github.io](https://github.com/jimscarver/jimscarver.github.io) | [jimscarver.com](https://jimscarver.com/) | **Jim's site.** Talk to Jimbot, the first bot, at [jimscarver.com/talk](https://jimscarver.com/talk/) |
@@ -171,7 +171,7 @@ Open **Ride commitment recovery** from the Visual RhoBuilder header to follow si
 ## Trying a pull request
 
 Every PR opened from a branch of this repository gets a live preview at
-`https://rhovision-org.github.io/visual-rhobuilder/pr-<number>/`. A comment on the PR carries the
+`https://visual.rholo.org/pr-<number>/`. A comment on the PR carries the
 link, it refreshes on each push, and it is removed when the PR closes. Nothing needs to be installed
 to review the interface: open the link. (PRs from forks are not previewed.)
 

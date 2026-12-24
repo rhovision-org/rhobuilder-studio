@@ -23,7 +23,9 @@ git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
 apply() {
   if [ "$target" = root ]; then
-    find . -mindepth 1 -maxdepth 1 ! -name .git ! -name 'pr-*' ! -name .nojekyll -exec rm -rf {} +
+    # Keep CNAME: the custom domain (visual.rholo.org) is a file on this branch; deleting it
+    # makes GitHub Pages drop the custom domain and every request 404s.
+    find . -mindepth 1 -maxdepth 1 ! -name .git ! -name 'pr-*' ! -name .nojekyll ! -name CNAME -exec rm -rf {} +
     cp -R "$source"/. .
   else
     rm -rf "$target"
