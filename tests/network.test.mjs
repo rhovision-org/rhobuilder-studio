@@ -106,7 +106,7 @@ test("putting an app there fetches test money first, and only when it is needed"
 
 test("an app on the network says who may do what, and only plain values reach it", async () => {
   const chain = { address: `1111${"a".repeat(48)}`, balance: async () => 99_000_000, terms: [],
-    async ask() { return { block: 4, values: [["people", "owner", { buyer: [], approver: [chain.address], supplier: [] }], ["case", { number: 2 }], ["case", { number: 1 }], ["holds", "budget", 500]] }; },
+    async ask() { return { block: 4, values: [["people", "owner", { buyer: [], approver: [chain.address], supplier: [] }], ["case", { number: 2 }], ["case", { number: 1 }], ["holds", "budget", 500], ["holds", "payments"]] }; },
     async deploy(term) { chain.terms.push(term); return [true, 1]; } };
   const app = await openApp(chain, URI, design, registry);
   assert.deepEqual(await app.read(), { cases: [{ number: 1 }, { number: 2 }], holds: [["budget", 500]] });

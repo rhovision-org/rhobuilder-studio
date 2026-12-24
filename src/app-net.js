@@ -74,7 +74,7 @@ export async function openApp(chain, uri, input, registry, say = () => {}) {
       app.people = active.filter((role) => starts.includes(role) || named[role]?.includes(app.me)).map((actor) => ({ name: app.me, actor }));
       return {
         cases: values.filter(([kind]) => kind === "case").map(([, item]) => item).sort((a, b) => a.number - b.number),
-        holds: values.filter(([kind]) => kind === "holds").map(([, id, value]) => [id, value]),
+        holds: values.filter(([kind]) => kind === "holds").filter((found) => found.length === 3).map(([, id, value]) => [id, value]), // nothing to tell is left out
       };
     },
   };
