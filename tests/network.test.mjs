@@ -14,6 +14,8 @@ const net = { name: "test net", url: "https://node.invalid", shard: "/testnet" }
 const secret = "11".repeat(32);
 const genesis = "ab".repeat(32);
 const URI = "rho:id:abcdefghijklmnop";
+const INDEX = "cd".repeat(32);
+const name = (data) => ({ ExprUnforg: { data: { UnforgPrivate: { data } } } });
 const int = (data) => ({ ExprInt: { data } });
 const text = (data) => ({ ExprString: { data } });
 const list = (...data) => ({ ExprList: { data } });
@@ -27,8 +29,8 @@ function node(answers = {}) {
   const known = {
     status: { shardId: "/testnet", latestBlockNumber: 8, acceptsDeploys: true },
     "v1/shards": { shards: [{ shardId: "/testnet", genesisHash: genesis }] },
-    "blocks/1": [{ blockHash: "aa", blockNumber: 7 }],
-    "explore-deploy-by-block-hash": { expr: [int(99_000_000)] },
+    "last-finalized-block": { blockInfo: { blockHash: "aa", blockNumber: 7 } },
+    "data-at-name-by-block-hash": { expr: [int(3)] },
     deploy: "Success! DeployId is: x",
     ...answers,
   };
@@ -36,7 +38,9 @@ function node(answers = {}) {
     const path = url.slice(`${net.url}/api/`.length);
     const sent = body && JSON.parse(body);
     asked.push([path, sent]);
-    const found = known[path] ?? (path.startsWith("v1/deploy-status/") ? known.outcome : undefined);
+    const at = (start) => path.startsWith(start);
+    if (at("v1/deploy-status/")) known.last = typeof known.outcome === "function" ? known.outcome() : known.outcome;
+    const found = known[path] ?? (at("v1/deploy-status/") ? known.last : at("v1/deploy-settlement/") ? { stage: known.stage?.() ?? "finalizedSuccess" } : undefined);
     const answer = typeof found === "function" ? found(sent) : found;
     return new Response(JSON.stringify(answer), { status: Number.isInteger(answer?.status) ? answer.status : answer === undefined ? 404 : 200 });
   };
@@ -74,51 +78,72 @@ test("another chain, a damaged key and a silent node are said plainly", async ()
 test("what a deploy came to: a failure, no answer yet, and asking too often", async () => {
   node({ outcome: { ProcessedWithError: { deployError: "Computation ran out of phlogistons." } } });
   await assert.rejects((await join()).deploy("Nil", 1), /more work than was paid/);
-  node({ outcome: { NotProcessed: { status: "Pooled" } } });
+  node({ stage: () => "pooled" });
   await assert.rejects((await join()).deploy("Nil", 1), /has not answered yet/);
+  node({ stage: () => "includedUnfinalized", outcome: done([int(1)]) });
+  await assert.rejects((await join()).deploy("Nil", 1), /has not settled it yet/, "being in a block is not enough");
   let times = 0;
   node({ outcome: done([int(1)]), deploy: () => ((times += 1) < 3 ? { status: 429 } : "Success!") });
   assert.equal(await (await join()).deploy("Nil", 1), 1);
   assert.equal(times, 3);
 });
 
-test("nobody reads from before their own last change", async () => {
-  const asked = node({ outcome: done([int(1)]) });
+test("only what the network has settled is read, and money is spent only after it is", async () => {
+  const stages = ["pooled", "includedUnfinalized", "finalizedSuccess"];
+  let asked = node({ faucet: { deployId: "d", status: "pending" }, stage: () => stages.shift(), outcome: done([]) });
   const chain = await join();
-  const last = () => asked.findLast(([path]) => path === "explore-deploy-by-block-hash")[1].blockHash;
-  await chain.balance();
-  assert.equal(last(), "aa");
-  await chain.deploy("Nil", 1);
-  await chain.balance();
-  assert.equal(last(), "bb");
+  assert.equal(await (await chain.settled()).look(INDEX), 3);
+  assert.deepEqual(asked.at(-1)[1], { name: name(INDEX), blockHash: "aa", usePreStateHash: false });
+  assert.ok(!asked.some(([path]) => path.startsWith("explore")), "a small node never runs a term just to read");
+  await chain.fund();
+  assert.deepEqual(stages, [], "it waited for all of them");
+  asked = node({ faucet: () => ({ status: 400, error: "faucet: address is already funded in finalized state" }) });
+  await chain.fund();
+  asked = node({ faucet: { deployId: "d", status: "failed", deployError: "empty" } });
+  await assert.rejects(chain.fund(), /No test money came: empty/);
 });
 
-test("putting an app there fetches test money first, and only when it is needed", async () => {
+test("putting an app there fetches test money the first time, and when it has run out", async () => {
+  const put = done([list({ ExprUri: { data: URI } }, name(INDEX))]);
+  const drip = { faucet: { deployId: "d", status: "pending", deployError: null } };
+  const paid = (asked) => asked.map(([path]) => path).filter((path) => ["faucet", "deploy"].includes(path));
   const say = [];
-  let asked = node({ "explore-deploy-by-block-hash": { expr: [int(0)] }, faucet: { deployId: "d", status: "pending", deployError: null }, outcome: done([list({ ExprUri: { data: URI } })]) });
-  assert.equal(await putApp(await join(), design, registry, (line) => say.push(line)), URI);
-  assert.match(say[0], /test money/);
-  assert.deepEqual(asked.map(([path]) => path).filter((path) => ["faucet", "deploy"].includes(path)), ["faucet", "deploy"]);
-  asked = node({ outcome: done([list({ ExprUri: { data: URI } })]) });
-  await putApp(await join(), design, registry);
-  assert.ok(!asked.some(([path]) => path === "faucet"));
+  let empty = true;
+  const purse = { empty: () => empty, fill: () => { empty = false; } };
+  let asked = node({ ...drip, outcome: put });
+  const chain = Object.assign(await join(), { purse });
+  assert.deepEqual(await putApp(chain, design, registry, (line) => say.push(line)), { uri: URI, index: INDEX });
+  assert.ok(say.some((line) => /test money/.test(line)));
+  assert.deepEqual(paid(asked), ["faucet", "deploy"]);
+  asked = node({ ...drip, outcome: put });
+  await putApp(chain, design, registry);
+  assert.deepEqual(paid(asked), ["deploy"]);
+  let turn = 0;
+  asked = node({ ...drip, outcome: () => ((turn += 1) === 1 ? { ProcessedWithError: { deployError: "Insufficient funds" } } : put) });
+  await putApp(chain, design, registry);
+  assert.deepEqual(paid(asked), ["deploy", "faucet", "deploy"]);
 });
 
 test("an app on the network says who may do what, and only plain values reach it", async () => {
-  const chain = { address: `1111${"a".repeat(48)}`, balance: async () => 99_000_000, terms: [],
-    async ask() { return { block: 4, values: [["people", "owner", { buyer: [], approver: [chain.address], supplier: [] }], ["case", { number: 2 }], ["case", { number: 1 }], ["holds", "budget", 500], ["holds", "payments"]] }; },
+  const me = `1111${"a".repeat(48)}`;
+  const kept = { [INDEX]: { owner: "owner", roles: "r", cases: "c", holds: { budget: "b", seats: "s", gone: "g" } },
+    r: { buyer: [], approver: [me], supplier: [] }, c: { 10: "ten", 9: "nine" }, ten: { number: 10 }, nine: { number: 9 }, b: 500, s: ["x", "y"] };
+  let hash = "h1";
+  const chain = { address: me, terms: [],
+    async settled() { return { hash, number: 4, look: async (place) => kept[place] }; },
     async deploy(term) { chain.terms.push(term); return [true, 1]; } };
-  const app = await openApp(chain, URI, design, registry);
-  assert.deepEqual(await app.read(), { cases: [{ number: 1 }, { number: 2 }], holds: [["budget", 500]] });
+  const app = await openApp(chain, { uri: URI, index: INDEX }, design, registry);
+  assert.deepEqual(await app.read(), { cases: [{ number: 9 }, { number: 10 }], holds: [["budget", 500], ["seats", 2]] });
   assert.deepEqual(app.people.map(({ actor }) => actor), ["buyer", "approver"], "anybody may begin, the rest is given out");
   assert.equal(app.block(), 5);
   assert.deepEqual(await app.start({ role: "buyer", inputs: { item: "pens", amount: 3 } }), { ok: true, reason: null, number: 1 });
   assert.match(chain.terms[0], /app!\("start", "buyer", \*id, \["pens", 3\], \*out\)/);
   await assert.rejects(app.start({ role: "buyer", inputs: { item: 'x"!', amount: 3 } }), /double quote/);
-  await assert.rejects(app.name({ role: 'a"', address: chain.address }), /double quote/);
-  await assert.rejects(openApp(chain, "rho:id:`) | evil", design, registry), /not the address/);
-  assert.ok(isApp(URI));
-  chain.ask = async () => ({ block: 4, values: [] });
+  await assert.rejects(app.name({ role: 'a"', address: me }), /double quote/);
+  await assert.rejects(openApp(chain, { uri: "rho:id:`) | evil", index: INDEX }, design, registry), /not the address/);
+  assert.ok(isApp({ uri: URI, index: INDEX }));
+  delete kept[INDEX];
+  hash = "h2";
   assert.equal(await app.read(), null, "an app that is not there");
 });
 

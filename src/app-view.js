@@ -20,6 +20,7 @@ import { labelOf, mapOf } from "./process.js";
 const PACE = 650;
 const LOOK_AGAIN = 8000; // how often the network is asked for news
 const SECRET_KEY = "vrb-test-key";
+const FUNDED_KEY = "vrb-testnet-funded";
 const APPS_KEY = "vrb-testnet-apps";
 
 export function createAppView(section, h, page) {
@@ -166,17 +167,19 @@ export function createAppView(section, h, page) {
     try {
       map = mapOf(page.design(), page.registry());
       const chain = await connect({ secret: secret() });
+      // Whether this key ever got test money on this chain.
+      chain.purse = { empty: () => page.saved.get(FUNDED_KEY) !== chain.genesis, fill: () => page.saved.set(FUNDED_KEY, chain.genesis) };
       if (mine !== turn) return;
       if (there && !chain.genesis.startsWith(there.chain)) throw new Error(`The ${TESTNET.name} was started afresh since this app was put there, so the app is gone. Whoever has the drawing can put it there again.`);
       const design = structuredClone(page.design());
-      const uri = there?.uri ?? await putApp(chain, design, page.registry(), say);
-      const where = await page.link(`&app=${uri}&chain=${chain.genesis.slice(0, 16)}`, design);
+      const { uri, index } = there ?? await putApp(chain, design, page.registry(), say);
+      const where = await page.link(`&app=${uri}&index=${index}&chain=${chain.genesis.slice(0, 16)}`, design);
       if (!there) {
         const entry = { name: design.app.name || "An app", at: new Date().toISOString(), link: where };
         page.saved.set(APPS_KEY, JSON.stringify([entry, ...myApps()].slice(0, 8)));
       }
       if (mine !== turn) return;
-      app = await openApp(chain, uri, design, page.registry(), say);
+      app = await openApp(chain, { uri, index }, design, page.registry(), say);
       link = where;
       await refresh(mine, 0);
       if (mine !== turn) return;
@@ -396,13 +399,13 @@ export function createAppView(section, h, page) {
     return places > 0 ? `${value} of ${places} taken` : `changed ${value} time${value === 1 ? "" : "s"}`;
   }
 
-  /** Open an app somebody put on the network, from the end of a link: "&app=…&chain=…". */
+  /** Open an app somebody put on the network, from the end of a link: "&app=…&index=…&chain=…". */
   function open(extra) {
     const wanted = new URLSearchParams(extra);
-    const chain = wanted.get("chain") ?? "";
-    if (!isApp(wanted.get("app")) || !/^[0-9a-f]{16}$/.test(chain)) throw new Error("It is damaged or cut short.");
+    const there = { uri: wanted.get("app"), index: wanted.get("index"), chain: wanted.get("chain") ?? "" };
+    if (!isApp(there) || !/^[0-9a-f]{16}$/.test(there.chain)) throw new Error("It is damaged or cut short.");
     section.scrollIntoView({ block: "start" });
-    return onNetwork({ uri: wanted.get("app"), chain });
+    return onNetwork(there);
   }
 
   return { render, stop, open };
