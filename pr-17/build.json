@@ -1,0 +1,184 @@
+{
+  "name": "visual-rhobuilder",
+  "version": "0.1.0",
+  "commit": "1de033305cbdefd0daa077cbd5410abfc5db0284",
+  "builtAt": "2026-12-24T11:39:48.030Z",
+  "entry": "index.html",
+  "files": [
+    {
+      "path": "cooperation.html",
+      "bytes": 1910,
+      "sha256": "15eba2f29565eb7bf59b9510956ecf36d28e3dcb5781f89c79c16b63097d8d69"
+    },
+    {
+      "path": "data/booking.json",
+      "bytes": 3564,
+      "sha256": "4f4ee0e48ae24020ed7fd0ba7a137c49772a2bf586ee0948e38c298fcca6a19f"
+    },
+    {
+      "path": "data/cooperation/design.json",
+      "bytes": 5933,
+      "sha256": "97c64507918cc7a41001914f539c40a4798b2cfae5f3a175f2ed211df4c21f54"
+    },
+    {
+      "path": "data/cooperation/expected-trace.json",
+      "bytes": 1448,
+      "sha256": "38d3cc436c4dc36dcd9705b2a414c923c8202709d1f7d19098720c61d6a264d3"
+    },
+    {
+      "path": "data/cooperation/live-networks.json",
+      "bytes": 456,
+      "sha256": "c3b5e0de35c98b2ff6708b802119c3ae7c58b7d415eab0442542e75c33a3c6df"
+    },
+    {
+      "path": "data/cooperation/replays.json",
+      "bytes": 471,
+      "sha256": "915505ff3276e9b1fb5e7bf3b01e6fee113c8ccd338254aa28a76ceecbefa651"
+    },
+    {
+      "path": "data/faulty-booking.json",
+      "bytes": 4740,
+      "sha256": "47bf6b00db975df12b428f9b0246dd3e2232da17d0ab01f24f870f6e45cc516b"
+    },
+    {
+      "path": "data/primitives.json",
+      "bytes": 15866,
+      "sha256": "9f8fd52a12611df68d3c5eb71fa33fa26051a7a15649dfba3bfec2acecfeadb6"
+    },
+    {
+      "path": "data/safe-booking.json",
+      "bytes": 4164,
+      "sha256": "c9d58207daaf1285c508631f91f7feafd820c5afe551f440221e086862b853e9"
+    },
+    {
+      "path": "data/SOURCES.json",
+      "bytes": 943,
+      "sha256": "b54620467f46e64d7f8f3c7d8ea983359cf65e8e42a4ebc6deeb8cc9240b031b"
+    },
+    {
+      "path": "data/ticket-sale.json",
+      "bytes": 4190,
+      "sha256": "fc84a682175903d818d108643c4061fc70954cf06cc4619e8c2469749f7067d4"
+    },
+    {
+      "path": "data/trust.json",
+      "bytes": 4822,
+      "sha256": "add566524481b0e09cb4f256457d1016ab90e2b9b6f758467caba77be58b9ce4"
+    },
+    {
+      "path": "data/voting.json",
+      "bytes": 8836,
+      "sha256": "d2d27fec771d64d2e4d074250aacda10233ee584779c124857f2b395f39e4522"
+    },
+    {
+      "path": "design.html",
+      "bytes": 334,
+      "sha256": "3d04a84bdaf8a76431907012f682cb3467512f3c2ad53b58201952306144f6df"
+    },
+    {
+      "path": "docs/demo.png",
+      "bytes": 1008447,
+      "sha256": "1dc563223fc56ee55a82617a4098ea2b6efbeec2409b9ad0e8163acb5da2d342"
+    },
+    {
+      "path": "engine/engine.wasm",
+      "bytes": 316313,
+      "sha256": "6eed4a5bf96afca7079f61991f0e9a5f94a169cf80937a74716f309d7a0e078d"
+    },
+    {
+      "path": "engine/LICENSE",
+      "bytes": 34523,
+      "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
+    },
+    {
+      "path": "index.html",
+      "bytes": 9402,
+      "sha256": "3b77cefde3682ad5b66733ce6066948875dd857f0740df178cbd796b292c4c43"
+    },
+    {
+      "path": "logic-form.css",
+      "bytes": 1489,
+      "sha256": "215783e2ae14c98339d9917d63dfd4c175e8d81aaf6475dff5beb1a515d6bed3"
+    },
+    {
+      "path": "runner/LICENSE",
+      "bytes": 34523,
+      "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
+    },
+    {
+      "path": "runner/pkg/runner_bg.wasm",
+      "bytes": 2077996,
+      "sha256": "390053817069c6b7b8b95f56737963daf46ccdf60b35490782b0d9b99c467c92"
+    },
+    {
+      "path": "runner/pkg/runner.js",
+      "bytes": 15495,
+      "sha256": "3c27d05c37a5dc42078b9ccca9b5cca906ab8e7a9b47da5d764f7f7359a80ed3"
+    },
+    {
+      "path": "src/app.js",
+      "bytes": 67186,
+      "sha256": "489f39067d17c4846eb3d870244bde345ffce5bf324e7d2faf8b8ecfc27abb58"
+    },
+    {
+      "path": "src/cooperation-app.js",
+      "bytes": 5146,
+      "sha256": "f95066f13cd5d44ad8b0c799c676c354f28fb0d019f661ae989df8dc95f0d4a9"
+    },
+    {
+      "path": "src/cooperation.js",
+      "bytes": 6484,
+      "sha256": "adfa9f7360d2412212c28f1006292864b24c576e7e739514c8375dc3534a81c3"
+    },
+    {
+      "path": "src/design-model.js",
+      "bytes": 17743,
+      "sha256": "79e165b28e6841bed4018760fa95a85665d735b675b5877a49bd1ab81b592d03"
+    },
+    {
+      "path": "src/engine.js",
+      "bytes": 1115,
+      "sha256": "e9d590ef7217901e0516df0b82ad20e4edfa65de3a279a50dada00a76ccc264c"
+    },
+    {
+      "path": "src/levels.js",
+      "bytes": 1158,
+      "sha256": "f9860d1e58a2cb1633d44ba4670990d8eb26092c12f555e1d0b1848f666e64d8"
+    },
+    {
+      "path": "src/logic-form.js",
+      "bytes": 12577,
+      "sha256": "647fffd1a3bbe230138c24922ebaddd70a57424f6fcb42d362d0d78a39476e87"
+    },
+    {
+      "path": "src/logic.js",
+      "bytes": 21282,
+      "sha256": "f7687274d8b2578807c5fabb26fd8f65fef70dbbb5a8a96af591803276c30ddf"
+    },
+    {
+      "path": "src/process.js",
+      "bytes": 16806,
+      "sha256": "e3d6f6ea48b715fd62a9bf51ab54011f898e3e08394bb879469b80aaa235476c"
+    },
+    {
+      "path": "src/runner.js",
+      "bytes": 5477,
+      "sha256": "bbcd0ac63204550cde5f8e9fb6f7eb51df83e6cb04e37bd6a36fe0d61df9a4bf"
+    },
+    {
+      "path": "src/trust-view.js",
+      "bytes": 8104,
+      "sha256": "2921933910db8f8735b0002fdf833e291a0da2ef284bb71c8302ea1810a1f119"
+    },
+    {
+      "path": "src/trust.js",
+      "bytes": 4038,
+      "sha256": "4d5bb1854fde268d280605c1b6e868375dbb9b84c21cdd9cc6b644ce4c3c8185"
+    },
+    {
+      "path": "styles.css",
+      "bytes": 18767,
+      "sha256": "490d90a111ba7d85f36176313d8a37b28ced75e8667b7a81eb10146f665ebc74"
+    }
+  ]
+}
