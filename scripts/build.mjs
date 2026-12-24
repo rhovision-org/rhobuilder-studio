@@ -16,7 +16,7 @@ const DIST = path.join(ROOT, "dist");
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
 
 const COPY = ["index.html", "cooperation.html", "design.html", "styles.css", "src", "data", "docs/demo.png",
-  "engine/engine.wasm", "engine/LICENSE"];
+  "engine/engine.wasm", "engine/LICENSE", "logic-form.css", "runner/pkg", "runner/LICENSE"];
 const required = [
   "data/primitives.json",
   "data/booking.json",
@@ -29,6 +29,7 @@ const required = [
   "index.html",
   "design.html",
   "engine/engine.wasm",
+  "runner/pkg/runner_bg.wasm",
   "styles.css",
 ];
 

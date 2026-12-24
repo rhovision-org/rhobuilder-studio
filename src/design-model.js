@@ -279,6 +279,9 @@ export function rename(design, key, wanted) {
       test.arms = test.arms.map((arm) => (arm.startsWith(`${old}.`) ? `${id}${arm.slice(old.length)}` : arm));
     }
   }
+  if (type === "actor") {
+    for (const logic of Object.values(design.studio.logic ?? {})) if (logic?.setUpBy === old) logic.setUpBy = id;
+  }
   const next = keyOf(type, id);
   if (design.studio.layout[key]) {
     design.studio.layout[next] = design.studio.layout[key];

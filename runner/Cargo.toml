@@ -1,0 +1,30 @@
+# rholo's own Rholang interpreter, compiled for the browser.
+# This is a thin wrapper: parsing and reduction come from the pinned rholo commit.
+[package]
+name = "visual-rhobuilder-runner"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+rchain-crypto = { git = "https://github.com/rhovision-org/rholo", rev = "c3e15ee8785fcab69e6ff3b84043e1ad5c3d54e1" }
+rchain-models = { git = "https://github.com/rhovision-org/rholo", rev = "c3e15ee8785fcab69e6ff3b84043e1ad5c3d54e1" }
+rchain-rholang = { git = "https://github.com/rhovision-org/rholo", rev = "c3e15ee8785fcab69e6ff3b84043e1ad5c3d54e1" }
+rchain-rspace = { git = "https://github.com/rhovision-org/rholo", rev = "c3e15ee8785fcab69e6ff3b84043e1ad5c3d54e1" }
+rchain-shared = { git = "https://github.com/rhovision-org/rholo", rev = "c3e15ee8785fcab69e6ff3b84043e1ad5c3d54e1" }
+serde_json = "1"
+wasm-bindgen = "=0.2.130"
+wasm-bindgen-futures = "0.4"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[workspace]

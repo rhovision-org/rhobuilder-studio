@@ -5,4 +5,5 @@ test-results/
 playwright-report/
 dist/
 engine/target/
+runner/target/
 .rhobuilder/

@@ -252,7 +252,11 @@ export function callOf(run, index = 0) {
   const task = run.ready[index];
   const edge = task && !task.at && edgeById(run, task);
   if (!edge || run.map.nodes.get(edge.to).type !== "component") return null;
-  return { person: task.person, actor: run.people[task.person].actor, component: edge.to, action: edge.verb };
+  // Somebody who was passed the work asks as themselves, not as whoever started it.
+  const from = run.map.nodes.get(edge.from);
+  const { actor } = run.people[task.person];
+  const asks = from.type === "actor" && from.id !== actor ? { person: from.id, actor: from.id } : { person: task.person, actor };
+  return { ...asks, component: edge.to, action: edge.verb };
 }
 
 // One step. Returns a new run; the old one is unchanged. `answer` is what the

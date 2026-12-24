@@ -4,10 +4,13 @@
 
 import * as model from "./design-model.js";
 import { loadEngine } from "./engine.js";
+import { ASK_TYPES, logicOf, problemsOf, withLogic } from "./logic.js";
+import { logicForm } from "./logic-form.js";
 import { LEVELS, LEVEL_KEY, chooseLevel } from "./levels.js";
 import {
   ORDERS, callOf, choices, createRun, isRecord, labelOf, pick, readsOnly, starters, step, story, tryEveryOrder,
 } from "./process.js";
+import { peopleOf, startRun } from "./runner.js";
 import { renderTrust, setUpTrust } from "./trust-view.js";
 
 const DRAFT_KEY = "vrb-design";
@@ -47,6 +50,9 @@ const state = {
   turn: 0,
   search: null, // what trying every order found
   replay: null, // the picks still to play back
+  parts: null, // the new parts of this run, on rholo's interpreter
+  asking: false, // a part is answering; one step at a time
+  answers: {}, // what was last typed for each question
   hidden: new Set(), // connection kinds switched off (Expert)
   query: "",
   undo: [],
@@ -291,7 +297,7 @@ function subtitle(node) {
   if (node.type === "actor") return "person";
   if (isRecord(node)) return recordNote(node.id);
   if (node.type === "shared") return `shared · ${node.item.owner}`;
-  if (node.type === "component") return node.item.primitive ?? TAG_WORDS[node.item.tag] ?? node.item.tag;
+  if (node.type === "component") return memoryNote(node.id) ?? node.item.primitive ?? TAG_WORDS[node.item.tag] ?? node.item.tag;
   return STEP_NOTES[node.item.kind] ?? (node.item.kind || "part");
 }
 
@@ -525,6 +531,9 @@ function resetRun() {
   state.run = createRun(state.design, { registry: state.registry, double: doubled() });
   state.search = null;
   state.replay = null;
+  state.parts = null;
+  state.asking = false;
+  $("ask").hidden = true;
 }
 
 function pause() {
@@ -532,19 +541,95 @@ function pause() {
   state.playing = false;
 }
 
-// The place where a part's own logic answers. None is connected yet, so every
-// part says yes. It gets { person, actor, component, action } and resolves to
-// { ok, reason, before, after, source }, or null.
-async function answerFor(_call) {
-  return null;
+// New parts whose logic is finished answer for themselves. The others say yes.
+const answers = (id) => Boolean(state.report.files) && state.design.components.find((part) => part.id === id)?.tag === "new"
+  && logicOf(state.design, id) !== null && !problemsOf(state.design, id).length;
+
+// People in a run and in the interpreter: "guest#2" is "guest 2" there, "guest" is "guest 1".
+const inRunner = (person) => (person.includes("#") ? person.replace("#", " ") : `${person} 1`);
+
+function nameOf(value) {
+  const person = Object.keys(state.run.people).find((id) => inRunner(id) === value);
+  if (person) return state.run.people[person].name;
+  const actor = state.design.actors.find(({ id }) => `${id} 1` === value);
+  return actor ? titleOf(actor.id) : value;
 }
 
-async function advance(index = state.replay?.length ? state.replay.shift() : pick(state.run, state.order)) {
-  const turn = state.turn;
-  const call = callOf(state.run, index);
-  const answer = call ? await answerFor(call) : null;
-  if (turn !== state.turn || state.run.done) return;
-  state.run = step(state.run, index, answer);
+// Resolves to { ok, reason, before, after, source }, null for a part that says
+// yes, or undefined when another step got there first.
+async function answerFor(call) {
+  if (!answers(call.component)) return null;
+  const { turn } = state;
+  if (!state.parts) $("story").textContent = "Getting rholo's interpreter ready…";
+  const parts = await (state.parts ??= startRun(state.design, state.report.files));
+  const asks = turn === state.turn && parts.asks(call.component, call.action);
+  if (!asks) return null;
+  const inputs = asks.length ? await askPerson(call, asks) : {};
+  if (state.asking || turn !== state.turn) return undefined;
+  state.asking = true;
+  return parts.act({ ...call, person: inRunner(call.person), inputs });
+}
+
+// Asks the reader what this person answers. A newer question replaces this one,
+// and then this one is never answered.
+function askPerson(call, asks) {
+  const person = nameOf(inRunner(call.person));
+  const keyOf = (ask) => `${call.component}/${call.action}/${ask.name}/${ask.type}`;
+  const inputs = asks.map((ask) => {
+    const value = state.answers[keyOf(ask)];
+    if (ask.type === "yesno" || ask.type === "person") {
+      const options = ask.type === "yesno" ? [["yes", "yes"], ["no", "no"]]
+        : peopleOf(state.design).filter(({ name, actor }) => actor && (doubled() || name.endsWith(" 1"))).map(({ name }) => [name, nameOf(name)]);
+      return h("select", {}, options.map(([key, text]) => new Option(text, key, false, key === value)));
+    }
+    return h("input", { type: ask.type === "number" ? "number" : "text", required: true, step: 1, value: value ?? "",
+      ...(ask.type === "text" && { pattern: '[^"]*', title: "Words without a double quote" }) });
+  });
+  return new Promise((resolve) => {
+    $("ask").replaceChildren(
+      h("p", {}, `${titleOf(call.component)} asks ${person} (${call.action})`),
+      ...asks.map((ask, index) => h("label", {}, `${ask.name} (${ASK_TYPES[ask.type]})`, inputs[index])),
+      h("button", { type: "submit", className: "button primary" }, "Answer"));
+    $("ask").onsubmit = (event) => {
+      event.preventDefault();
+      $("ask").hidden = true;
+      const read = { number: Number, yesno: (value) => value === "yes" };
+      resolve(Object.fromEntries(asks.map((ask, index) => {
+        const { value } = inputs[index];
+        state.answers[keyOf(ask)] = value;
+        return [ask.name, read[ask.type]?.(value) ?? value];
+      })));
+    };
+    $("ask").hidden = false;
+    $("story").textContent = `Waiting for your answer as ${person}.`;
+    inputs[0].focus();
+  });
+}
+
+async function advance(chosen) {
+  if (state.asking) return;
+  const { turn, run } = state;
+  // A part may have said no where the replayed order expected yes.
+  const replayed = chosen === undefined && state.replay?.length > 0 && Boolean(run.ready[state.replay[0]]);
+  const index = chosen ?? (replayed ? state.replay[0] : pick(run, state.order));
+  $("ask").hidden = true;
+  const call = callOf(run, index);
+  let answer = null;
+  try {
+    answer = call && await answerFor(call);
+  } catch (error) {
+    if (turn !== state.turn) return;
+    Object.assign(state, { parts: null, asking: false });
+    pause();
+    renderRun();
+    toast(error.message);
+    return;
+  }
+  if (turn !== state.turn || answer === undefined) return;
+  if (answer) state.asking = false;
+  if (state.run !== run || run.done) return; // another step came first
+  if (replayed) state.replay.shift();
+  state.run = step(run, index, answer);
   if (state.run.done) {
     pause();
     if (state.run.outcome === "ok") state.search ??= tryEveryOrder(freshRun(), 1500);
@@ -562,6 +647,7 @@ function play() {
   }
   if (state.run.done) resetRun();
   state.playing = true;
+  renderRun(); // the button says Pause even while a part is asking something
   const tick = async () => {
     await advance();
     if (state.playing) state.timer = setTimeout(tick, PACE[state.level]);
@@ -655,6 +741,22 @@ function recordNote(id) {
   return `taken by ${record.holders.map((person) => state.run.people[person].name).join(", ")}`;
 }
 
+// What a part remembers, in words: "voters: Ann, Bo".
+function sayMemory(value) {
+  if (Array.isArray(value)) return value.map(nameOf).join(", ") || "nobody or nothing";
+  if (value && typeof value === "object") return Object.entries(value).map(([key, count]) => `${nameOf(key)} ${count}`).join(", ") || "nothing";
+  return typeof value === "boolean" ? (value ? "yes" : "no") : String(nameOf(value));
+}
+
+const answersOf = (id) => state.run.trace.filter((event) => event.to === id && event.source);
+
+// On the box: the last thing that changed in the part's memory.
+function memoryNote(id) {
+  const changed = answersOf(id).flatMap(({ before, after }) =>
+    Object.keys(after).filter((name) => JSON.stringify(before[name]) !== JSON.stringify(after[name])).map((name) => `${name}: ${sayMemory(after[name])}`));
+  return changed.at(-1) ?? null;
+}
+
 function runText() {
   const { run } = state;
   if (run.last || run.outcome === "empty") return story(run, state.search);
@@ -688,6 +790,7 @@ function runTab() {
   const people = Object.values(run.people);
   return [
     h("p", { className: "honesty" }, "Model trace only — not Rholo execution evidence."),
+    ...logicNotes(),
     h("div", { className: "run-view" },
       h("div", {},
         h("h2", {}, "Who is where"),
@@ -696,6 +799,9 @@ function runTab() {
         Object.entries(run.records).map(([id, record]) => h("li", { className: `card record${record.places !== null && record.holders.length > record.places ? " broken" : ""}` },
           h("strong", {}, titleOf(id)), h("span", {}, recordNote(id)))))
           : h("p", { className: "muted" }, "Nobody yet."),
+        state.design.components.map(({ id }) => [id, answersOf(id).at(-1)?.after]).filter(([, memory]) => memory).map(([id, memory]) =>
+          h("div", {}, h("h3", {}, `${titleOf(id)} remembers`), h("ul", { className: "cards" }, Object.entries(memory).map(([name, value]) =>
+            h("li", { className: "card record" }, h("strong", {}, name), h("span", {}, sayMemory(value))))))),
         picking && run.ready.length > 0 && h("div", {}, h("h3", {}, "What can happen next? You choose."),
           h("div", { className: "add-row" }, choices(run).map(({ text }, index) =>
             h("button", { type: "button", className: "button small", onclick: () => stepOnce(index) }, text)))),
@@ -703,10 +809,22 @@ function runTab() {
       h("div", {},
         h("h2", {}, `What happened (${run.step})`),
         run.trace.length ? h("ol", { className: "trace" }, run.trace.map((event) =>
-          h("li", { className: event.problem ? "bad" : event.ok ? "" : "refused" }, event.text, event.source && h("small", {}, ` ${event.source}`))))
+          h("li", { className: event.problem ? "bad" : event.ok ? "" : "refused" }, event.text, event.source && h("small", {}, ` · ${event.source}`))))
           : h("p", { className: "muted" }, "Press Play or Step."),
         run.stuck?.map((line) => h("p", { className: "bad" }, line)))),
   ];
+}
+
+// Which parts really answer in a run, and which only say yes.
+function logicNotes() {
+  const fresh = state.design.components.filter((part) => part.tag === "new");
+  const list = (parts) => parts.map(({ id }) => titleOf(id)).join(", ");
+  const real = fresh.filter(({ id }) => answers(id));
+  const rest = fresh.filter(({ id }) => !answers(id));
+  return [
+    real.length && `The answers of ${list(real)} come from the contract itself, run by rholo's interpreter in this page. It is not a network. “Try every order” does not ask it.`,
+    rest.length && `Says yes to everything until its logic is finished and the design passes the check: ${list(rest)}.`,
+  ].filter(Boolean).map((text) => h("p", { className: "panel-note" }, text));
 }
 
 const titleOf = (id) => {
@@ -824,6 +942,7 @@ function componentForm(item) {
     field("arms", "What can it do?", item.arms.join(" "),
       (value) => edit((design) => model.setArms(design, selectedItem(design), words(value))),
       { commit: true, hint: "One word per action, for example: open vote close" }),
+    logicForm(state.design, item.id, edit),
     ticks("Which existing blocks did you look at first?", state.registry.primitives.map((entry) => [entry.id, entry.id]),
       item.noRegisteredAlternative, (list) => edit((design) => { selectedItem(design).noRegisteredAlternative = list; })),
   ];
@@ -946,20 +1065,41 @@ function checkRows(status) {
   });
 }
 
+// What the new parts still need before a run can use them.
+function logicRows() {
+  return state.design.components.filter((part) => part.tag === "new").flatMap(({ id }) => {
+    const left = logicOf(state.design, id) ? problemsOf(state.design, id).map(({ text }) => text) : ["Say what it does."];
+    return left.map((text) => h("li", {},
+      h("button", { type: "button", className: "text-button", onclick: () => goTo({ key: `component:${id}` }) }, `${titleOf(id)}: ${text}`)));
+  });
+}
+
+const contracts = () => withLogic(state.design, state.report.files ?? {});
+const saveFile = (files, name) => h("button", {
+  type: "button", className: "button small", onclick: () => download(name.split("/").pop(), files[name]),
+}, `Download ${name.split("/").pop()}`);
+
 function checkTab() {
   if (state.report.error) return [h("p", { className: "notice" }, `rhobuilder cannot read this design: ${state.report.error}`)];
   const problems = checkRows("fail");
   const notes = checkRows("warn");
   const slug = state.design.app.slug;
+  const logic = logicRows();
+  const { files, written } = contracts();
   return [
     h("h2", { className: state.report.ok ? "good" : "bad" },
       state.report.ok ? "This design passes rhobuilder's check" : `${problems.length} thing${problems.length === 1 ? "" : "s"} left to do`),
     problems.length > 0 && h("ul", { className: "check-list" }, problems),
     notes.length > 0 && h("details", { open: state.report.ok }, h("summary", {}, `Worth knowing (${notes.length})`),
       h("ul", { className: "check-list" }, notes)),
+    logic.length > 0 && h("div", {}, h("h3", {}, "What your new parts do"),
+      h("p", { className: "panel-note" }, "rhobuilder does not check this. Until it is finished, the part says yes to everything in a run."),
+      h("ul", { className: "check-list" }, logic)),
     state.report.ok && h("div", {}, h("h3", {}, "Next: make the project"),
       h("p", { className: "panel-note" }, "Save design.json into a rhobuilder checkout, then run:"),
-      h("pre", {}, `rhobuilder design check --path design.json\nrhobuilder new ${slug} --design design.json --template full --apply`)),
+      h("pre", {}, `rhobuilder design check --path design.json\nrhobuilder new ${slug} --design design.json --template full --apply`),
+      written.size > 0 && h("div", {}, h("p", { className: "panel-note" }, "Then put the parts you wrote over the empty ones in contracts/src:"),
+        h("div", { className: "add-row" }, [...written.values()].map((name) => saveFile(files, name))))),
     h("p", { className: "panel-note" },
       "This is rhobuilder's own check, running in your browser. It checks the design, not the finished app: nothing has been run or deployed."),
   ];
@@ -999,7 +1139,8 @@ function testsTab() {
 }
 
 function codeTab() {
-  const files = state.report.files ?? {};
+  const { files, written } = contracts();
+  const own = new Set(written.values());
   const names = Object.keys(files);
   if (state.report.contractsError) {
     return [h("p", { className: "notice" }, `rhobuilder cannot generate contracts for this design: ${state.report.contractsError}`)];
@@ -1009,7 +1150,8 @@ function codeTab() {
   return [
     h("p", { className: "panel-note" }, state.design.app.slug === WORKED_EXAMPLE
       ? "These are the general patterns. For this example the rhobuilder command uses its own hand-written contracts instead."
-      : "Starting code, the same files the rhobuilder command writes. Your new parts still need their own logic. Nothing here has been run or deployed."),
+      : "Starting code, the same files the rhobuilder command writes. New parts without logic are still empty. Nothing here has been deployed."),
+    own.size > 0 && h("p", { className: "panel-note" }, `Written from what you said the part does: ${[...own].map((name) => name.split("/").pop()).join(", ")}.`),
     h("div", { className: "code-view" },
       h("div", { className: "file-list" }, names.map((name) => h("button", {
         type: "button", className: name === state.file ? "active" : "", "aria-pressed": String(name === state.file),
@@ -1126,6 +1268,7 @@ const EXAMPLES = {
   faulty: ["Two guests, one seat", "./data/faulty-booking.json"],
   safe: ["Two guests, one owner", "./data/safe-booking.json"],
   ticket: ["Ticket sale: two things at once", "./data/ticket-sale.json"],
+  voting: ["Village vote: a part that answers", "./data/voting.json"],
 };
 
 function startBlank() {

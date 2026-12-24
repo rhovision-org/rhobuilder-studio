@@ -28,7 +28,7 @@ The page opens on a process graph. Everything happens on that graph.
    **Open** reads any `rhobuilder.design/v1` file and keeps fields it does not know.
 
 Every run is a **model trace only, not Rholo execution evidence**. The page does not prove or deploy an app,
-and the generated contracts are scaffolds whose new parts still need their logic. No wallet, key, chain or
+and the generated contracts are scaffolds until you write what the new parts do. No wallet, key, chain or
 server is needed, and designs stay in the browser.
 
 ### How a run works
@@ -52,6 +52,35 @@ server is needed, and designs stay in the browser.
 
 `engine/` contains rhobuilder code and is licensed AGPL-3.0-only ([engine/LICENSE](engine/LICENSE)). The
 rest of the repository stays MIT.
+
+## Write what a new part does
+
+A new part starts as an empty contract. Its form asks, in plain choices, what the part remembers and, for each
+action, who may do it, what must be true first and what changes. No Rholang is typed.
+
+- The choices become one Rholang contract that takes the place of rhobuilder's scaffold for that part
+  (`contracts/src/30_*.rho`). Download it over the scaffold after `rhobuilder new`.
+- The contract keeps everything in one cell. An action either finishes completely or is refused with a reason
+  and changes nothing, so two people cannot both take the last place. It learns who is asking from the deploy,
+  not from what the caller says. Numbers cannot go below zero, and anyone can read what a part remembers.
+- Press **Play** and the part answers people on the graph, run by **rholo's own interpreter**, compiled to
+  WebAssembly from a pinned commit, inside the page. If an action asks something, the page asks you. That shows
+  what the contract does. It is not a network: no blocks, fees, signatures or other contracts, and it
+  proves nothing about a deployment.
+
+**Try every order** does not ask the contracts: there every part says yes.
+
+Not covered yet: calling another part or an existing rholo block, moving money, deadlines, and reading back a
+contract edited by hand. Records on the drawing keep rhobuilder's scaffold, which lets anyone change them, so keep
+what matters inside the part.
+
+| File | Part |
+|---|---|
+| `src/logic.js` | the choices, what is missing from them, and the Rholang they become |
+| `src/logic-form.js`, `logic-form.css` | the form |
+| `src/runner.js`, `runner/pkg/` | running a design's parts |
+| `runner/` | the interpreter's wrapper and the pinned rholo commit (`npm run runner:build` rebuilds it) |
+| `data/voting.json` | a vote with working logic |
 
 ## Part of the RhoVision collective intelligence
 
@@ -169,7 +198,8 @@ Direct link: **https://github.com/rhovision-org/visual-rhobuilder/issues/new**
 - no renderer ABI
 - no custom on-chain publication protocol
 - no changes to the core gate or registry
-- no contract generator of our own: the page calls rhobuilder's
+- no second scaffold generator: the starting contracts are rhobuilder's. Only the logic of a new part is written
+  here, in place of its empty scaffold
 
 If a later upstream hook is needed, it should be a small, isolated issue in `rhobuilder` with a
 concrete test. This repository can then adapt without changing the core roadmap by default.
@@ -257,4 +287,5 @@ protocols remain future milestones in this repository.
 
 ## License
 
-MIT, except `engine/`, which is AGPL-3.0-only. See [LICENSE](LICENSE) and [engine/LICENSE](engine/LICENSE).
+MIT, except `engine/` (rhobuilder) and `runner/` (rholo), which are AGPL-3.0-only. See [LICENSE](LICENSE),
+[engine/LICENSE](engine/LICENSE) and [runner/LICENSE](runner/LICENSE).
