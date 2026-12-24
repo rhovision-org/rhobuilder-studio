@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en" data-level="simple">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Draw how your app works, run it step by step on the same graph, and get a design that rhobuilder accepts.">
+  <title>Visual RhoBuilder</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b1020'/%3E%3Cpath d='M18 46V20h14c7 0 11 4 11 10s-4 9-9 9l10 7h-8l-9-7h-2v7zm7-13h6c3 0 5-1 5-4s-2-4-5-4h-6z' fill='%237c9cff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./logic-form.css">
+  <link rel="stylesheet" href="./app-view.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Visual RhoBuilder home">
+        <span class="brand-mark">ρ</span>
+        <span class="brand-copy">
+          <strong>Visual RhoBuilder</strong>
+          <small data-level-min="advanced">draw it, run it, check it</small>
+        </span>
+      </a>
+      <div class="top-meta">
+        <div class="mode-switch level-switch" id="level-switch" role="group" aria-label="Level of detail"></div>
+        <span class="status-pill" data-level-min="advanced"><span class="status-dot"></span> Draws offline</span>
+        <span class="pill" data-level-min="advanced">No wallet needed</span>
+        <span class="pill" data-level-min="advanced">Test network only</span>
+        <a class="button small issue-link" id="add-issue" target="_blank" rel="noopener"
+          href="https://github.com/rhovision-org/visual-rhobuilder/issues/new?title=Demo%201%20feedback">Add an issue</a>
+        <a class="text-link" data-level-min="advanced" href="./cooperation.html">Ride commitment recovery</a>
+        <a class="text-link" data-level-min="expert" href="https://github.com/rhovision-org/rhobuilder/issues/19">Issue #19</a>
+      </div>
+    </header>
+
+    <main>
+      <div class="file-bar">
+        <h1 id="app-title">Visual RhoBuilder</h1>
+        <div class="file-actions">
+          <select id="example" aria-label="Open an example"><option value="">Examples…</option></select>
+          <button class="button small" id="new" type="button">Make your own</button>
+          <button class="button small ghost" id="undo" type="button" data-level-min="advanced">Undo</button>
+          <button class="button small ghost" id="redo" type="button" data-level-min="advanced">Redo</button>
+          <button class="button small ghost" id="open" type="button" data-level-min="advanced">Open</button>
+          <button class="button small ghost" id="share" type="button" data-level-min="advanced">Copy link</button>
+          <button class="button small ghost" id="save" type="button" data-level-min="advanced">Save design.json</button>
+          <input id="file" type="file" accept=".json,application/json" hidden>
+        </div>
+      </div>
+
+      <div class="design-grid">
+        <aside class="panel blocks" id="palette" data-level-min="advanced" aria-labelledby="blocks-title" tabindex="-1">
+          <h2 id="blocks-title">Add to the process</h2>
+          <div class="add-row">
+            <button class="button small" id="add-actor" type="button">+ Person</button>
+            <button class="button small" id="add-step" type="button">+ Step</button>
+            <button class="button small" id="add-decide" type="button">+ Decide</button>
+            <button class="button small" id="add-join" type="button">+ Wait for all</button>
+            <button class="button small" id="add-first" type="button">+ First to come</button>
+            <button class="button small" id="add-stop" type="button">+ Call it off</button>
+            <button class="button small" id="add-resource" type="button">+ Record</button>
+            <button class="button small" id="add-new" type="button">+ New part</button>
+          </div>
+          <h3>Already on rholo</h3>
+          <p class="panel-note">Use one of these instead of building it.</p>
+          <label class="search"><span class="sr-only">Search blocks</span>
+            <input id="block-search" type="search" placeholder="Search…" autocomplete="off"></label>
+          <div id="blocks"></div>
+        </aside>
+
+        <section class="panel board" aria-label="The process">
+          <div class="run-bar">
+            <p id="story" class="story" role="status" aria-live="polite">Loading…</p>
+            <div class="add-row">
+              <button class="button primary" id="play" type="button">Play</button>
+              <button class="button" id="fair" type="button" hidden>Make it fair</button>
+              <button class="button" id="step" type="button" data-level-min="advanced">Step</button>
+              <button class="button ghost" id="again" type="button">Start again</button>
+            </div>
+          </div>
+          <form class="ask" id="ask" hidden></form>
+          <div class="board-scroll">
+            <svg id="board" role="group" aria-label="The process graph"></svg>
+          </div>
+          <div class="run-options" data-level-min="advanced">
+            <label>Order <select id="order"></select></label>
+            <label><input id="double" type="checkbox"> Two of each person</label>
+            <button class="button small" id="search" type="button">Try every order</button>
+          </div>
+          <div class="kinds" id="kinds" data-level-min="expert" role="group" aria-label="Connections to show"></div>
+          <p class="panel-note" data-level-max="simple">This is a pretend run in your browser. Nothing real is booked, paid or sent.</p>
+          <p class="panel-note" data-level-min="advanced">Drag a box to move it. Drag from its right-hand dot to another box to connect them.
+            Click a waiting circle to let that person go first.</p>
+        </section>
+
+        <aside class="panel form" id="inspector" data-level-min="advanced" aria-label="Details"></aside>
+      </div>
+
+      <section class="panel app" id="app" aria-label="Try the app"></section>
+
+      <section class="panel results" data-level-min="advanced">
+        <div class="tabs" role="tablist" aria-label="Results">
+          <button type="button" role="tab" data-tab="run" id="tab-run" aria-controls="tab-panel">The run</button>
+          <button type="button" role="tab" data-tab="check" id="tab-check" aria-controls="tab-panel">Check</button>
+          <button type="button" role="tab" data-tab="tests" id="tab-tests" aria-controls="tab-panel">Tests</button>
+          <button type="button" role="tab" data-tab="code" id="tab-code" aria-controls="tab-panel">Rholang</button>
+        </div>
+        <div id="tab-panel" role="tabpanel"></div>
+        <div class="gate-list" data-level-min="expert">
+          <h3>Demo gates of rhobuilder issue 19</h3>
+          <div class="gate-chips">
+            <span class="gate pass" title="Wallet-free design: no keys or chain access">A01</span>
+            <span class="gate pass" title="Reuse fidelity: rshare.booking loaded from primitives.json">A06</span>
+            <span class="gate pass" title="Races visible in the graph and inspector">A08</span>
+            <span class="gate pass" title="Intentional contention is distinguished from a defect">A09</span>
+            <span class="gate pass" title="Faulty check-then-act produces a negative witness">A10</span>
+            <span class="gate pass" title="Every trace is labelled as model-only">A11</span>
+          </div>
+          <p class="panel-note">Not here yet: independent review attestations, publication on Rholo and recovery.</p>
+        </div>
+      </section>
+
+      <section class="panel trust" id="trust" aria-labelledby="trust-title">
+        <div class="panel-head">
+          <div>
+            <p class="kicker" data-level-min="advanced">FREETRUST · FREEDOM TO TRUST</p>
+            <h2 id="trust-title">Who do you trust to check this?</h2>
+            <p class="caption">You choose. Nobody is chosen for you, and trust passes on through the people you pick,
+              getting smaller each time.</p>
+          </div>
+          <label class="trust-viewer" data-level-min="advanced">See it as
+            <select id="trust-viewer"></select>
+          </label>
+        </div>
+        <ul class="trust-list" id="trust-list"></ul>
+        <p class="trust-result" id="trust-result" role="status" aria-live="polite"></p>
+        <p class="panel-note">These people and the bot are made up. Your choices stay in this browser. Opinions never change
+          what the test run shows. This is one person's view. A group's view is what the group decides together, not a sum
+          of these.<span data-level-min="expert"> Rule: level = min(rating, rater's level − 1), root = 5,
+          as in quantum-os <code>trustLevels</code> and rholo <code>rho:gov:trustLevels</code>, with the
+          viewer as the root. No identities, signatures or censure here.</span></p>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Your design stays in this browser until you share it or put it on the testnet.</span>
+      <span class="footer-links">
+        <a href="./engine/LICENSE">checker: rhobuilder, AGPL-3.0</a>
+        <a href="https://github.com/rhovision-org/visual-rhobuilder/tree/main/engine">its source</a>
+        <a href="./runner/LICENSE">interpreter: rholo, AGPL-3.0</a>
+        <a href="https://github.com/rhovision-org/visual-rhobuilder/tree/main/runner">its source</a>
+        <a href="https://github.com/rhovision-org/rhobuilder/issues/19">issue #19</a>
+        <a id="footer-add-issue" href="https://github.com/rhovision-org/visual-rhobuilder/issues/new?title=Demo%201%20feedback">add an issue</a>
+      </span>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
