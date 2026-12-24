@@ -1,0 +1,25 @@
+# rhobuilder's own design check and contract generator, compiled for the browser.
+# This is a thin wrapper: every rule comes from the pinned rhobuilder commit.
+[package]
+name = "visual-rhobuilder-engine"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+rhobuilder-core = { git = "https://github.com/rhovision-org/rhobuilder", rev = "b569065b598c4a5ca1c098b46365203ec0e864ee" }
+rhobuilder-registry = { git = "https://github.com/rhovision-org/rhobuilder", rev = "b569065b598c4a5ca1c098b46365203ec0e864ee" }
+serde_json = "1"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[workspace]

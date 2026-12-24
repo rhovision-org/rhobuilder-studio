@@ -2,15 +2,15 @@
   "schema": "rhobuilder.design/v1",
   "studio": {
     "id": "faulty-booking",
-    "title": "Faulty check-then-act booking",
-    "caption": "Both guests read slot-42 as free before either reserves it.",
+    "title": "Look, then take",
+    "caption": "Both guests look at the seat before either takes it.",
     "derivedFrom": "booking.json",
-    "modelVersion": "studio.demo/v1"
+    "modelVersion": "studio.demo/v2"
   },
   "app": {
-    "name": "Bookable Service — faulty witness",
+    "name": "Two guests, one seat",
     "slug": "bookable-service-faulty",
-    "summary": "A deliberately unsafe check-then-act booking model used to make R-002 visible.",
+    "summary": "Two guests want the same seat. Each one looks first and then takes it.",
     "networks": [
       "devnet",
       "testnet"
@@ -44,8 +44,13 @@
   "resources": [
     {
       "id": "slot",
-      "label": "slot-42",
+      "label": "Seat 42",
       "owner": "app",
+      "stateCell": "slotState",
+      "lifecycle": [
+        "free",
+        "taken"
+      ],
       "capacity": 1
     }
   ],
@@ -55,20 +60,29 @@
       "tag": "reuse",
       "primitive": "rshare.booking",
       "adapter": "booking-adapter.rho"
-    },
-    {
-      "id": "payments",
-      "tag": "reuse",
-      "primitive": "rcash.account-factory",
-      "adapter": "40_payments.rho"
     }
   ],
+  "acceptance": [
+    {
+      "id": "one-winner",
+      "given": "one free slot",
+      "when": "two guests ask for it at once",
+      "then": "one guest gets it and the other is told no",
+      "components": [
+        "booking"
+      ],
+      "arms": []
+    }
+  ],
+  "conservation": [],
+  "remedies": [],
   "graph": {
     "vertices": [
       {
         "id": "guestA",
         "label": "Guest A",
         "kind": "actor",
+        "owner": "app",
         "x": 100,
         "y": 90
       },
@@ -76,58 +90,65 @@
         "id": "guestB",
         "label": "Guest B",
         "kind": "actor",
+        "owner": "app",
         "x": 100,
-        "y": 260
+        "y": 330
       },
       {
         "id": "checkA",
-        "label": "check capacity",
+        "label": "Look at the seat",
         "kind": "check",
-        "x": 300,
+        "owner": "app",
+        "x": 325,
         "y": 90
       },
       {
         "id": "checkB",
-        "label": "check capacity",
+        "label": "Look at the seat",
         "kind": "check",
-        "x": 300,
-        "y": 260
+        "owner": "app",
+        "x": 325,
+        "y": 330
       },
       {
         "id": "slot",
-        "label": "slot-42\ncapacity = 1",
-        "kind": "resource",
-        "x": 540,
-        "y": 175
+        "label": "Seat 42",
+        "kind": "cell",
+        "owner": "app",
+        "x": 560,
+        "y": 210
       },
       {
         "id": "reserveA",
-        "label": "reserve A",
+        "label": "Take the seat",
         "kind": "effect",
-        "x": 760,
+        "owner": "app",
+        "x": 790,
         "y": 90
       },
       {
         "id": "reserveB",
-        "label": "reserve B",
+        "label": "Take the seat",
         "kind": "effect",
-        "x": 760,
-        "y": 260
+        "owner": "app",
+        "x": 790,
+        "y": 330
       },
       {
         "id": "booking",
-        "label": "rshare.booking",
-        "kind": "primitive",
-        "x": 930,
-        "y": 175,
-        "primitive": "rshare.booking"
+        "label": "booking",
+        "kind": "adapter",
+        "owner": "app",
+        "x": 1010,
+        "y": 210
       },
       {
         "id": "provider",
         "label": "Provider",
         "kind": "actor",
-        "x": 540,
-        "y": 430
+        "owner": "app",
+        "x": 1010,
+        "y": 400
       }
     ],
     "edges": [
@@ -135,166 +156,80 @@
         "id": "a-requests",
         "from": "guestA",
         "to": "checkA",
-        "kind": "causal",
-        "label": "requests"
+        "verb": "asks",
+        "kind": "causal"
       },
       {
         "id": "b-requests",
         "from": "guestB",
         "to": "checkB",
-        "kind": "causal",
-        "label": "requests"
+        "verb": "asks",
+        "kind": "causal"
       },
       {
         "id": "a-reads",
         "from": "checkA",
         "to": "slot",
-        "kind": "resource",
-        "label": "reads free"
+        "verb": "looks",
+        "kind": "resource"
       },
       {
         "id": "b-reads",
         "from": "checkB",
         "to": "slot",
-        "kind": "resource",
-        "label": "reads free"
+        "verb": "looks",
+        "kind": "resource"
       },
       {
         "id": "a-proceeds",
         "from": "checkA",
         "to": "reserveA",
-        "kind": "causal",
-        "label": "proceeds"
+        "verb": "is free",
+        "kind": "causal"
       },
       {
         "id": "b-proceeds",
         "from": "checkB",
         "to": "reserveB",
-        "kind": "causal",
-        "label": "proceeds"
+        "verb": "is free",
+        "kind": "causal"
       },
       {
         "id": "a-writes",
         "from": "reserveA",
         "to": "slot",
-        "kind": "exclusion",
-        "label": "writes 0"
+        "verb": "takes",
+        "kind": "exclusion"
       },
       {
         "id": "b-writes",
         "from": "reserveB",
         "to": "slot",
-        "kind": "exclusion",
-        "label": "writes −1"
+        "verb": "takes",
+        "kind": "exclusion"
       },
       {
         "id": "a-hold",
         "from": "reserveA",
         "to": "booking",
-        "kind": "data",
-        "label": "hold(A)"
+        "verb": "hold",
+        "kind": "data"
       },
       {
         "id": "b-hold",
         "from": "reserveB",
         "to": "booking",
-        "kind": "data",
-        "label": "hold(B)"
+        "verb": "hold",
+        "kind": "data"
       },
       {
         "id": "provider-authority",
         "from": "provider",
         "to": "booking",
-        "kind": "authority",
-        "label": "service authority"
+        "verb": "may confirm",
+        "kind": "authority"
       }
     ]
   },
-  "races": [
-    {
-      "id": "R-001",
-      "title": "Competing holds",
-      "classification": "controlled contention",
-      "severity": "expected",
-      "summary": "Two guests want slot-42. Exactly one winner is acceptable; the loser must be refused.",
-      "resolution": "Owner-mediated acquisition or a reviewed allocator chooses one winner.",
-      "edges": [
-        "a-reads",
-        "b-reads"
-      ]
-    },
-    {
-      "id": "R-002",
-      "title": "Stale check-then-act",
-      "classification": "confirmed defect",
-      "severity": "violation",
-      "summary": "Both guests read capacity 1 before either writes. Both reservations are accepted.",
-      "violates": "capacity <= 1",
-      "witness": "A.check → B.check → A.reserve → B.reserve",
-      "repair": "Apply the owner-mediated booking pattern.",
-      "edges": [
-        "a-reads",
-        "b-reads",
-        "a-writes",
-        "b-writes"
-      ]
-    }
-  ],
-  "invariants": [
-    {
-      "id": "capacity",
-      "label": "capacity <= 1",
-      "kind": "safety",
-      "description": "A single slot may never hold more than one reservation."
-    },
-    {
-      "id": "single-winner",
-      "label": "one winner per slot",
-      "kind": "safety",
-      "description": "At most one guest may hold a confirmed reservation for slot-42."
-    }
-  ],
-  "simulation": {
-    "mode": "check-then-act",
-    "schedules": {
-      "A-first": [
-        "A.check",
-        "B.check",
-        "A.reserve",
-        "B.reserve"
-      ],
-      "B-first": [
-        "B.check",
-        "A.check",
-        "B.reserve",
-        "A.reserve"
-      ]
-    },
-    "events": {
-      "A.check": {
-        "actor": "A",
-        "kind": "check",
-        "label": "Guest A reads capacity 1 (free)",
-        "trace": "A reads slot-42 as free"
-      },
-      "B.check": {
-        "actor": "B",
-        "kind": "check",
-        "label": "Guest B reads capacity 1 (free)",
-        "trace": "B reads slot-42 as free"
-      },
-      "A.reserve": {
-        "actor": "A",
-        "kind": "reserve",
-        "label": "Guest A reserves without rechecking",
-        "trace": "A writes a reservation"
-      },
-      "B.reserve": {
-        "actor": "B",
-        "kind": "reserve",
-        "label": "Guest B reserves without rechecking",
-        "trace": "B writes a reservation"
-      }
-    }
-  }
+  "concurrency": []
 }
