@@ -4,11 +4,13 @@
 
 import { peopleIn, quote, rholangOfApp } from "./app-contract.js";
 import { messagesOf, verdictOf } from "./app-run.js";
+import { NO_MONEY } from "./network.js";
 import { literalOf } from "./runner.js";
 
 const APP = /^rho:id:[a-z0-9]{10,120}$/;
 const ADDRESS = /^1111[1-9A-HJ-NP-Za-km-z]{44,56}$/;
-export const isApp = (uri) => APP.test(uri ?? "");
+const INDEX = /^[0-9a-f]{64}$/;
+export const isApp = ({ uri, index }) => APP.test(uri ?? "") && INDEX.test(index ?? "");
 export const isAddress = (text) => ADDRESS.test(text ?? "");
 
 // The most a step may cost, in the smallest unit of test money. What is not used
@@ -17,20 +19,30 @@ const SET_UP = 10_000_000;
 const STEP = 3_000_000;
 const LATEST = 20; // how many cases are read, newest first
 
-// Free test money is fetched when there is too little left, not for every step.
-async function pay(chain, limit, say) {
-  if (await chain.balance() >= limit) return;
-  say("Getting free test money…");
-  await chain.fund();
+// Free test money is fetched the first time, and again when it has run out.
+async function pay(chain, term, limit, say, waiting) {
+  const fund = async () => {
+    say("Getting free test money…");
+    await chain.fund();
+    chain.purse?.fill();
+    say(waiting);
+  };
+  say(waiting);
+  if (chain.purse?.empty()) await fund();
+  try {
+    return await chain.deploy(term, limit);
+  } catch (error) {
+    if (error.message !== NO_MONEY) throw error;
+    await fund();
+    return chain.deploy(term, limit);
+  }
 }
 
-/** Put the drawing on the network. Resolves to where it is there. */
+/** Put the drawing on the network. Resolves to where it is there: { uri, index }. */
 export async function putApp(chain, design, registry, say = () => {}) {
   const term = rholangOfApp(design, registry);
-  await pay(chain, SET_UP, say);
-  say("Sending the app. This can take a minute…");
-  const [uri] = await chain.deploy(term, SET_UP);
-  return uri;
+  const [uri, index] = await pay(chain, term, SET_UP, say, "Sending the app. This can take a minute…");
+  return { uri, index };
 }
 
 /**
@@ -40,52 +52,41 @@ export async function putApp(chain, design, registry, say = () => {}) {
  *   read()             everything at once: { cases, holds }
  *   name({ role, address })   say who plays a part (only the setter can)
  */
-export async function openApp(chain, uri, input, registry, say = () => {}) {
-  if (!isApp(uri)) throw new Error("That is not the address of an app.");
+export async function openApp(chain, { uri, index }, input, registry, say = () => {}) {
+  if (!isApp({ uri, index })) throw new Error("That is not the address of an app.");
   const design = structuredClone(input);
   const { roles, starts, active, questions } = peopleIn(design, registry);
   const message = messagesOf(questions, (ask, value) => literalOf(ask, value, (address) => isAddress(address) && address));
-  const parts = [...design.components, ...design.resources].map(({ id }) => id);
-  const look = parts.map((id) => `new r in { app!("look", ${quote(id)}, *r) | for (@held <- r) { return!(["holds", ${quote(id)}, held]) } }`);
-  const everything = `new return, rl(\`rho:registry:lookup\`), found, cases in {
-  rl!(\`${uri}\`, *found) |
-  for (app <- found) {
-    new r in { app!("people", *r) | for (@(owner, named) <- r) { return!(["people", owner, named]) } } |
-    contract cases(@n, @left) = {
-      if (n > 0 and left > 0) {
-        new r in { app!("see", n, *r) | for (@item <- r) { return!(["case", item]) } } | cases!(n - 1, left - 1)
-      }
-    } |
-    new r in { app!("cases", *r) | for (@n <- r) { cases!(n, ${LATEST}) } }${look.map((line) => ` |\n    ${line}`).join("")}
-  }
-}`;
+  let last = null; // what the last settled block said
 
   const app = {
     chain, uri, roles, starts, active, questions,
     me: chain.address, owner: null, named: {}, people: [], number: 0,
     block: () => app.number,
     async read() {
-      const { values, block } = await chain.ask(everything);
-      const [, owner, named] = values.find(([kind]) => kind === "people") ?? [];
-      if (!owner) return null;
-      app.owner = owner;
-      app.named = named;
-      app.number = block + 1; // the block the next step will be in
-      app.people = active.filter((role) => starts.includes(role) || named[role]?.includes(app.me)).map((actor) => ({ name: app.me, actor }));
-      return {
-        cases: values.filter(([kind]) => kind === "case").map(([, item]) => item).sort((a, b) => a.number - b.number),
-        holds: values.filter(([kind]) => kind === "holds").filter((found) => found.length === 3).map(([, id, value]) => [id, value]), // nothing to tell is left out
-      };
+      const block = await chain.settled();
+      if (last?.hash === block.hash) return last.found;
+      const where = await block.look(index);
+      if (!where) return null;
+      const kept = async (places) => Promise.all(Object.entries(places).map(async ([id, name]) => [id, await block.look(name)]));
+      const [named, all, holds] = await Promise.all([block.look(where.roles), block.look(where.cases), kept(where.holds)]);
+      const latest = Object.entries(all).sort(([a], [b]) => a - b).slice(-LATEST);
+      Object.assign(app, { owner: where.owner, named, number: block.number + 1, // the block the next step will be in
+        people: active.filter((role) => starts.includes(role) || named[role]?.includes(app.me)).map((actor) => ({ name: app.me, actor })) });
+      last = { hash: block.hash, found: {
+        cases: (await kept(Object.fromEntries(latest))).map(([, item]) => item).filter(Boolean).sort((a, b) => a.number - b.number),
+        // A record with a limited number of places keeps who has them.
+        holds: holds.filter(([, value]) => value !== undefined).map(([id, value]) => [id, Array.isArray(value) ? value.length : value]),
+      } };
+      return last.found;
     },
   };
   for (const [step, write] of Object.entries(message)) {
     app[step] = async (what) => {
       const send = write(what);
-      await pay(chain, STEP, say);
-      say("Sending. The network needs a moment to agree…");
-      return verdictOf(await chain.deploy(`new rl(\`rho:registry:lookup\`), id(\`rho:rchain:deployerId\`), out(\`rho:rchain:deployId\`), found in {
+      return verdictOf(await pay(chain, `new rl(\`rho:registry:lookup\`), id(\`rho:rchain:deployerId\`), out(\`rho:rchain:deployId\`), found in {
   rl!(\`${uri}\`, *found) | for (app <- found) { ${send} }
-}`, STEP));
+}`, STEP, say, "Sending. The network needs a moment to agree…"));
     };
   }
   return app;

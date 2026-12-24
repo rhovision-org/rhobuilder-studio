@@ -1,8 +1,8 @@
 {
   "name": "visual-rhobuilder",
   "version": "0.1.0",
-  "commit": "09ea4e26e9d60e4ad48e8417cde3c4bb72a6d277",
-  "builtAt": "2026-12-24T11:43:26.480Z",
+  "commit": "8f45eb2878b8ac59efd8da20113fcfeeb7732327",
+  "builtAt": "2026-12-24T13:36:34.691Z",
   "entry": "index.html",
   "files": [
     {
@@ -122,13 +122,13 @@
     },
     {
       "path": "src/app-contract.js",
-      "bytes": 27519,
-      "sha256": "ced7f174b3cb0bbf522816db59b0448b6013b47262a35f15bd035706a5262872"
+      "bytes": 27897,
+      "sha256": "1159e0226e609f382efc86e321c40257360f5b33113148bc03b852ef174a6687"
     },
     {
       "path": "src/app-net.js",
-      "bytes": 4388,
-      "sha256": "eac2cd6be0b56c3ef245a14dfe68e3638e985aac5677f02bf93ca3a86beb4967"
+      "bytes": 4477,
+      "sha256": "88a15b0441016eec741888725357ce49949e657b4c31808b1592ce043dd6bf2b"
     },
     {
       "path": "src/app-run.js",
@@ -137,8 +137,8 @@
     },
     {
       "path": "src/app-view.js",
-      "bytes": 22426,
-      "sha256": "51c4dfcbe62c79dbeb766bdac35ce1f97ca6f99310bec44e6fb4b8735d2f90a3"
+      "bytes": 22737,
+      "sha256": "efd754286096b85a46821a0f546a930e2c63dd9f39f4dfd7e1a686167b192e68"
     },
     {
       "path": "src/app.js",
@@ -187,8 +187,8 @@
     },
     {
       "path": "src/network.js",
-      "bytes": 6464,
-      "sha256": "d1d63d6a1653d56db685cc32b54269a58bd70b0867914dc46f8b16d332f120e7"
+      "bytes": 7162,
+      "sha256": "521ee335c466e1b8df2cd047ac1e633f8f1048d0bece5c58b107bb9610a4c7a4"
     },
     {
       "path": "src/process.js",
