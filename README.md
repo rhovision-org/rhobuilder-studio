@@ -53,6 +53,41 @@ server is needed, and designs stay in the browser.
 `engine/` contains rhobuilder code and is licensed AGPL-3.0-only ([engine/LICENSE](engine/LICENSE)). The
 rest of the repository stays MIT.
 
+## Draw a whole app and try it
+
+The whole drawing runs as one decentralized app, in the style of an orchestration designer such as BizTalk but without a
+server in the middle. Open the example **Purchase approval**, press **Start the app**, and answer as the buyer, the
+approver and the supplier. The drawing lights up along the way each case takes.
+
+| On the drawing | In the running app |
+|---|---|
+| Person | The work waits for that person. Whoever sets the app up names who plays each part; anybody can begin. Questions on their connections become a form. |
+| Decide | Takes one way, by what people answered. One way is "otherwise". |
+| Wait for all / First to come | Goes on when everything has arrived, or with whichever comes first. |
+| "goes back and repeats" | Asks an earlier person again, in the same case. Every circle must have a person in it. |
+| "if it takes too long" | After a number of blocks anybody may point out that a person is too late. Nothing on a chain happens by itself. |
+| "to undo it if called off", Call it off | When a case is called off, or something is refused and the drawing does not say what then, what was done is undone, last things first. |
+| Record | Checked and taken in one step, always. |
+| New part with logic | The same contract as below, called by the process. |
+
+**Download the app** gives the Rholang that runs. Each box is a contract on a private name and each connection a message,
+so nobody has to move things along. It is run by rholo's own interpreter in the page: that is not a network, and nobody has
+reviewed the contract. **Play** and **Try every order** still use the model trace, which does not know people's answers and so
+treats every way out of a decision as possible.
+
+Not covered yet: real money, existing rholo blocks (they say yes to everything, and the page says which), private answers
+(everything in a case can be read by anyone), a process inside a process, and putting the app on a network.
+
+| File | Part |
+|---|---|
+| `src/app-contract.js` | what is missing from a drawing, and the Rholang it becomes |
+| `src/app-run.js` | the running app: begin, act, too late, look |
+| `src/app-view.js`, `app-view.css` | the to-do list for each person |
+| `src/flow-form.js` | questions, conditions and time limits on a connection |
+
+The new settings are extra fields of the design file (`asks`, `when` and `wait` on a connection, `begins` on a person).
+rhobuilder ignores them.
+
 ## Write what a new part does
 
 A new part starts as an empty contract. Its form asks, in plain choices, what the part remembers and, for each
@@ -70,7 +105,7 @@ action, who may do it, what must be true first and what changes. No Rholang is t
 
 **Try every order** does not ask the contracts: there every part says yes.
 
-Not covered yet: calling another part or an existing rholo block, moving money, deadlines, and reading back a
+Not covered yet: calling another part from inside a part, existing rholo blocks, moving money, and reading back a
 contract edited by hand. Records on the drawing keep rhobuilder's scaffold, which lets anyone change them, so keep
 what matters inside the part.
 

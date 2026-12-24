@@ -24,6 +24,8 @@ jobs:
         run: |
           node --check src/app.js
           node --check src/process.js
+          node --check src/app-view.js
+          node --check src/flow-form.js
           node --check src/trust-view.js
 
   # The committed engine must behave like rhobuilder at the pinned commit, and
@@ -73,7 +75,7 @@ jobs:
       - name: Rebuild the interpreter
         run: scripts/build-runner.sh
       - name: Run the logic tests on it
-        run: node --test tests/logic.test.mjs
+        run: node --test tests/logic.test.mjs tests/app-contract.test.mjs
 
   formal-model:
     runs-on: ubuntu-latest
