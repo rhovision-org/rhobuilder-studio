@@ -80,7 +80,8 @@ what matters inside the part.
 | `src/logic-form.js`, `logic-form.css` | the form |
 | `src/runner.js`, `runner/pkg/` | running a design's parts |
 | `runner/` | the interpreter's wrapper and the pinned rholo commit (`npm run runner:build` rebuilds it) |
-| `data/voting.json` | a vote with working logic |
+| `data/voting.json` | a vote of a group or organization, with trust beside it |
+| `data/trust.json` | trust alone, among a person, a group, an organization and a federation |
 
 ## Part of the RhoVision collective intelligence
 
@@ -152,6 +153,20 @@ decided, so the demo does not compute one. The rule is quantum-os `trustLevels`,
 viewer instead of from a group's admins. The people are made up,
 your choices stay in the browser, and no opinion changes a test result. It is not the independent
 review of gate A03.
+
+### Trust in your own design
+
+**+ Trust** (Advanced and Expert) adds one part to any design, in which anybody rates anybody from 0 to 5. A person,
+a bot, a group or organization, and a federation are all the same to it: each acts from its own address, and
+trust passes on through them by the same rule. How a group decides on its ratings is up to the group.
+
+- The contract keeps a rating under whoever gave it, so nobody can rate in somebody else's name, or rate themselves.
+- **Who trusts whom?** under the graph shows it from any side, and changing a rating there really calls the contract,
+  on rholo's interpreter in the page. Ratings stay when you play again.
+- If the design has a vote, the panel shows the count, one vote each, and next to it what the ones you trust chose.
+  Ratings never change the count.
+
+Open `?design=trust` for trust alone, or `?design=voting` for a vote of a group or organization with trust beside it.
 
 ### Demo script
 
@@ -269,6 +284,7 @@ data/booking.json           vendored upstream booking fixture
 data/faulty-booking.json    example: look, then take
 data/safe-booking.json      example: one owner decides
 data/ticket-sale.json       example: parallel, join, refund
+data/voting.json, trust.json examples: a vote with trust, and trust alone
 data/SOURCES.json           provenance and hashes
 tests/                      data, model and process tests
 scripts/build.mjs           static artifact builder and build manifest

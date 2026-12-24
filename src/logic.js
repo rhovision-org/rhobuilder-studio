@@ -16,12 +16,16 @@
 // same old value. Who is calling comes from the deploy, never from an argument.
 // Numbers never go below zero.
 
+import { addAcceptance, addNew, connect, find, setMode } from "./design-model.js";
+
 export const MEMORY_TYPES = {
   number: "a number",
   text: "some words",
   yesno: "yes or no",
   list: "a list, each entry once",
   counts: "a count for each name",
+  answers: "an answer for each name",
+  ratings: "how each person rates each other person",
 };
 export const ASK_TYPES = { text: "words", number: "a number", yesno: "yes or no", person: "a person" };
 export const WHO = { anyone: "anyone", owner: "only whoever set it up" };
@@ -34,6 +38,8 @@ export const TESTS = {
   list: { has: "contains", hasNot: "does not contain", atLeast: "has at least", fewer: "has fewer than" },
 };
 TESTS.counts = TESTS.number; // the count for one name
+TESTS.answers = TESTS.text;
+TESTS.ratings = TESTS.number; // what the person asking gave one name
 export const CHANGES = {
   number: { set: "becomes", add: "goes up by", subtract: "goes down by" },
   text: { set: "becomes" },
@@ -41,6 +47,11 @@ export const CHANGES = {
   list: { put: "gets", take: "loses" },
 };
 CHANGES.counts = CHANGES.number;
+CHANGES.answers = CHANGES.text;
+CHANGES.ratings = { set: "becomes" };
+// These hold one entry for each name, so a rule or change also says whose. A
+// rating is kept under whoever gives it, so nobody can rate for somebody else.
+export const isKeyed = (type) => ["counts", "answers", "ratings"].includes(type);
 
 export const MAX_ITEMS = 8; // keeps the nesting far below the node's parser limit
 const NEW = { number: 0, text: "", yesno: false };
@@ -110,7 +121,7 @@ function typeOf(logic, action, value) {
 // What a rule or step must be given, once its subject and verb are known.
 export function wanted(type, verb) {
   if (type === "list") return ["atLeast", "fewer"].includes(verb) ? "number" : "text";
-  return type === "counts" ? "number" : type;
+  return { counts: "number", ratings: "number", answers: "text" }[type] ?? type;
 }
 
 // Rholang has no way to write a double quote inside a text.
@@ -160,7 +171,7 @@ export function problemsOf(design, id) {
       if (!(item.memory ?? item.what.name ?? "x")) return say(`${where} is not finished.`, arm);
       if (!type) return say(`${where} is about something that does not exist.`, arm);
       if (!Object.hasOwn(table[type] ?? {}, verb)) return say(`${where} is not finished.`, arm);
-      if (type === "counts") need(item.key ?? { from: "fixed", value: "" }, "text", `The name in ${where.toLowerCase()}`);
+      if (isKeyed(type)) need(item.key ?? { from: "fixed", value: "" }, "text", `The name in ${where.toLowerCase()}`);
       return need(item.value, wanted(type, verb), where);
     };
     action.rules.forEach((rule, index) => {
@@ -170,6 +181,64 @@ export function problemsOf(design, id) {
     action.steps.forEach((step, index) => check(memoryType(logic, step.memory), CHANGES, step.do, step, `Change ${index + 1} of “${arm}”`));
   }
   return found;
+}
+
+// Where the people of this design rate each other, or null, and where each one's
+// own answer is kept if there is a vote too. `ready(id)` says a part really runs.
+export function trustOf(design, ready) {
+  const parts = design.components.filter(({ id }) => ready(id)).map(({ id }) => ({ id, logic: logicOf(design, id) }));
+  const holds = (logic, type) => logic.memory.find((item) => item.type === type)?.name;
+  const votes = parts.find(({ logic }) => holds(logic, "answers"));
+  for (const { id, logic } of parts) {
+    const memory = holds(logic, "ratings");
+    for (const [action, { asks, steps }] of memory ? logic.actions : []) {
+      const step = steps.find((item) => item.memory === memory && item.key?.from === "ask" && item.value.from === "ask");
+      const typeOfAsk = (name) => asks.find((ask) => ask.name === name)?.type;
+      if (asks.length !== 2 || !step || typeOfAsk(step.key.name) !== "person" || typeOfAsk(step.value.name) !== "number") continue;
+      return {
+        ratings: { component: id, memory, action, whom: step.key.name, much: step.value.name },
+        votes: votes ? { component: votes.id, memory: holds(votes.logic, "answers") } : null,
+      };
+    }
+  }
+  return null;
+}
+
+// A finished part for trust, for any design. Whoever acts is taken as one
+// participant, by address: a person, a bot, a group or organization, or a federation of them.
+export function addTrust(design) {
+  const key = addNew(design, "trust");
+  const part = find(design, key);
+  Object.assign(part, {
+    whyUnique: "Ratings belong to whoever gives them, apart from any one app.",
+    noRegisteredAlternative: ["rgen.identity-directory"], arms: ["rate"],
+  });
+  addAcceptance(design);
+  Object.assign(design.acceptance.at(-1), {
+    given: "two participants", when: "one rates the other",
+    then: "the rating is kept under the one who gave it, and nothing else changes", arms: [`${part.id}.rate`],
+  });
+  const [whom, much] = ["whom", "how much, 0 to 5"].map((name) => ({ from: "ask", name }));
+  saveLogic(design, part.id, {
+    // Whoever sets up the other parts sets up this one too. It gives them no say.
+    setUpBy: design.components.map(({ id }) => logicOf(design, id)?.setUpBy).find(Boolean) ?? "",
+    memory: [{ name: "ratings", type: "ratings" }],
+    actions: new Map([["rate", {
+      who: "anyone",
+      asks: [{ name: whom.name, type: "person" }, { name: much.name, type: "number" }],
+      rules: [
+        { what: whom, is: "isNot", value: { from: "caller" }, otherwise: "you cannot rate yourself" },
+        { what: much, is: "atMost", value: { from: "fixed", value: 5 }, otherwise: "a rating goes from 0 to 5" },
+      ],
+      steps: [{ do: "set", memory: "ratings", key: whom, value: much }],
+    }]]),
+  });
+  // Rating is allowed at any time, so it is not a step of the process.
+  for (const actor of design.actors) {
+    const edge = connect(design, { type: "actor", id: actor.id, item: actor }, { type: "component", id: part.id, item: part }, "rate");
+    setMode(design, edge, "authority");
+  }
+  return key;
 }
 
 // ── In words ───────────────────────────────────────────────────────────────
@@ -185,12 +254,12 @@ const sayKeyed = (name, key) => (key ? `${name} for ${sayValue(key)}` : name);
 export function sayRule(logic, action, rule) {
   const type = typeOf(logic, action, rule.what);
   const ending = type === "list" && ["atLeast", "fewer"].includes(rule.is) ? " entries" : "";
-  return `${sayKeyed(sayValue(rule.what), type === "counts" && rule.key)} ${TESTS[type]?.[rule.is] ?? "…"} ${sayValue(rule.value)}${ending}`;
+  return `${sayKeyed(sayValue(rule.what), isKeyed(type) && rule.key)} ${TESTS[type]?.[rule.is] ?? "…"} ${sayValue(rule.value)}${ending}`;
 }
 
 export function sayStep(logic, step) {
   const type = memoryType(logic, step.memory);
-  return `${sayKeyed(step.memory, type === "counts" && step.key)} ${CHANGES[type]?.[step.do] ?? "…"} ${sayValue(step.value)}`;
+  return `${sayKeyed(step.memory, isKeyed(type) && step.key)} ${CHANGES[type]?.[step.do] ?? "…"} ${sayValue(step.value)}`;
 }
 
 // ── Rholang ────────────────────────────────────────────────────────────────
@@ -201,7 +270,7 @@ function quote(value) {
 }
 
 const literal = (value) => (typeof value === "string" ? quote(value) : String(value));
-const START = { list: "Set()", counts: "{}" };
+const START = { list: "Set()", counts: "{}", answers: "{}", ratings: "{}" };
 const PATTERN = { text: "String", person: "String", number: "Int", yesno: "Bool" };
 
 // `state` is the variable holding the memory as it is at this point.
@@ -215,7 +284,8 @@ function condition(logic, action, rule) {
   const type = typeOf(logic, action, rule.what);
   const value = expression(rule.value, "s");
   let left = expression(rule.what, "s");
-  if (type === "counts") left += `.getOrElse(${expression(rule.key, "s")}, 0)`;
+  if (type === "ratings") left += ".getOrElse(me, {})";
+  if (isKeyed(type)) left += `.getOrElse(${expression(rule.key, "s")}, ${type === "answers" ? '""' : 0})`;
   if (rule.is === "has") return `${left}.contains(${value})`;
   if (rule.is === "hasNot") return `not ${left}.contains(${value})`;
   if (type === "list") left += ".size()";
@@ -227,12 +297,15 @@ function change(logic, step, state) {
   const type = memoryType(logic, step.memory);
   const value = expression(step.value, state);
   const whole = `${state}.get(${name})`;
-  const key = type === "counts" ? expression(step.key, state) : null;
+  const key = isKeyed(type) ? expression(step.key, state) : null;
   const current = key ? `${whole}.getOrElse(${key}, 0)` : whole;
   const result = {
     set: value, add: `${current} + ${value}`, subtract: `${current} - ${value}`,
     put: `${whole}.add(${value})`, take: `${whole}.delete(${value})`,
   }[step.do];
+  if (type === "ratings") {
+    return { guard: null, next: `${state}.set(${name}, ${whole}.set(me, ${whole}.getOrElse(me, {}).set(${key}, ${result})))` };
+  }
   return {
     guard: step.do === "subtract" ? `${current} >= ${value}` : null,
     next: `${state}.set(${name}, ${key ? `${whole}.set(${key}, ${result})` : result})`,

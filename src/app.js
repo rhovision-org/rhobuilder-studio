@@ -4,14 +4,14 @@
 
 import * as model from "./design-model.js";
 import { loadEngine } from "./engine.js";
-import { ASK_TYPES, logicOf, problemsOf, withLogic } from "./logic.js";
+import { ASK_TYPES, addTrust, logicOf, problemsOf, trustOf, withLogic } from "./logic.js";
 import { logicForm } from "./logic-form.js";
 import { LEVELS, LEVEL_KEY, chooseLevel } from "./levels.js";
 import {
   ORDERS, callOf, choices, createRun, isRecord, labelOf, pick, readsOnly, starters, step, story, tryEveryOrder,
 } from "./process.js";
 import { peopleOf, startRun } from "./runner.js";
-import { renderTrust, setUpTrust } from "./trust-view.js";
+import { renderPeople, renderReviewers, setUpTrust } from "./trust-view.js";
 
 const DRAFT_KEY = "vrb-design";
 const MAX_BYTES = 1024 * 1024; // the limit rhobuilder puts on a design
@@ -51,6 +51,7 @@ const state = {
   search: null, // what trying every order found
   replay: null, // the picks still to play back
   parts: null, // the new parts of this run, on rholo's interpreter
+  ratings: {}, // who rated whom in this design; ratings outlive a run
   asking: false, // a part is answering; one step at a time
   answers: {}, // what was last typed for each question
   hidden: new Set(), // connection kinds switched off (Expert)
@@ -181,6 +182,7 @@ function replaceDesign(next, message) {
   state.selected = null;
   state.lastField = null;
   state.double = null;
+  state.ratings = {};
   recheck();
   render();
   toast(`${message}${state.level === "simple" ? "" : " Undo brings back the previous one."}`);
@@ -294,10 +296,10 @@ const TAG_WORDS = { reuse: "already exists", extend: "adapter", new: "new part" 
 const STEP_NOTES = { check: "looks", effect: "does", process: "passes on", join: "waits for all" };
 
 function subtitle(node) {
-  if (node.type === "actor") return "person";
+  if (node.type === "actor") return "person or group";
   if (isRecord(node)) return recordNote(node.id);
   if (node.type === "shared") return `shared · ${node.item.owner}`;
-  if (node.type === "component") return memoryNote(node.id) ?? node.item.primitive ?? TAG_WORDS[node.item.tag] ?? node.item.tag;
+  if (node.type === "component") return memoryNote(node.id) ?? ratingNote(node.id) ?? node.item.primitive ?? TAG_WORDS[node.item.tag] ?? node.item.tag;
   return STEP_NOTES[node.item.kind] ?? (node.item.kind || "part");
 }
 
@@ -522,7 +524,8 @@ function removePart(key) {
 const PACE = { simple: 1700, advanced: 900, expert: 900 };
 const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-const doubled = () => state.double ?? starters(state.design, state.registry).length === 1;
+// Null when the design itself says how many people come.
+const doubled = () => state.double ?? (starters(state.design, state.registry).length === 1 || null);
 
 // Back to the start. Every edit does this, so a run always shows the design as it is now.
 function resetRun() {
@@ -561,7 +564,7 @@ async function answerFor(call) {
   if (!answers(call.component)) return null;
   const { turn } = state;
   if (!state.parts) $("story").textContent = "Getting rholo's interpreter ready…";
-  const parts = await (state.parts ??= startRun(state.design, state.report.files));
+  const parts = await partsOfRun();
   const asks = turn === state.turn && parts.asks(call.component, call.action);
   if (!asks) return null;
   const inputs = asks.length ? await askPerson(call, asks) : {};
@@ -569,6 +572,51 @@ async function answerFor(call) {
   state.asking = true;
   return parts.act({ ...call, person: inRunner(call.person), inputs });
 }
+
+// A new run starts with the ratings people already gave.
+function partsOfRun() {
+  return (state.parts ??= startRun(state.design, state.report.files).then(async (parts) => {
+    const trust = trustOf(state.design, answers);
+    const known = new Set(parts.people.map(({ name }) => name));
+    for (const [person, row] of trust ? Object.entries(state.ratings) : []) {
+      for (const [whom, much] of Object.entries(row)) if (known.has(person) && known.has(whom)) await parts.act(ratingCall(trust, person, whom, much));
+    }
+    return parts;
+  }));
+}
+
+const ratingCall = ({ ratings }, person, whom, much) =>
+  ({ person, component: ratings.component, action: ratings.action, inputs: { [ratings.whom]: whom, [ratings.much]: much } });
+
+let rating = 0; // ratings on their way to the contract
+
+// Shown at once, then replaced by what the contract keeps.
+async function rate(person, whom, much) {
+  const trust = trustOf(state.design, answers);
+  const { turn } = state;
+  const before = state.ratings;
+  state.ratings = { ...before, [person]: { ...before[person], [whom]: much } };
+  renderReviews();
+  rating += 1;
+  let event;
+  try {
+    const parts = await partsOfRun();
+    event = await parts.act(ratingCall(trust, person, whom, much));
+    if (!event.ok) toast(event.reason);
+  } catch (error) {
+    if (turn === state.turn) state.parts = null;
+    toast(error.message);
+  }
+  rating -= 1;
+  if (turn !== state.turn) return;
+  if (!event) state.ratings = before;
+  else if (!rating) state.ratings = event.after[trust.ratings.memory];
+  renderRun();
+}
+
+// Everybody in this run, by their name in the interpreter.
+const present = () => peopleOf(state.design).filter(({ name, actor }) =>
+  actor && (name.endsWith(" 1") || Object.keys(state.run.people).some((person) => inRunner(person) === name)));
 
 // Asks the reader what this person answers. A newer question replaces this one,
 // and then this one is never answered.
@@ -579,7 +627,8 @@ function askPerson(call, asks) {
     const value = state.answers[keyOf(ask)];
     if (ask.type === "yesno" || ask.type === "person") {
       const options = ask.type === "yesno" ? [["yes", "yes"], ["no", "no"]]
-        : peopleOf(state.design).filter(({ name, actor }) => actor && (doubled() || name.endsWith(" 1"))).map(({ name }) => [name, nameOf(name)]);
+        // Whoever is asked comes last, as the least likely answer.
+        : present().sort((a, b) => (a.name === inRunner(call.person)) - (b.name === inRunner(call.person))).map(({ name }) => [name, nameOf(name)]);
       return h("select", {}, options.map(([key, text]) => new Option(text, key, false, key === value)));
     }
     return h("input", { type: ask.type === "number" ? "number" : "text", required: true, step: 1, value: value ?? "",
@@ -628,6 +677,8 @@ async function advance(chosen) {
   if (turn !== state.turn || answer === undefined) return;
   if (answer) state.asking = false;
   if (state.run !== run || run.done) return; // another step came first
+  const { ratings } = (answer && trustOf(state.design, answers)) ?? {};
+  if (ratings?.component === call?.component && ratings) state.ratings = answer.after[ratings.memory];
   if (replayed) state.replay.shift();
   state.run = step(run, index, answer);
   if (state.run.done) {
@@ -744,7 +795,8 @@ function recordNote(id) {
 // What a part remembers, in words: "voters: Ann, Bo".
 function sayMemory(value) {
   if (Array.isArray(value)) return value.map(nameOf).join(", ") || "nobody or nothing";
-  if (value && typeof value === "object") return Object.entries(value).map(([key, count]) => `${nameOf(key)} ${count}`).join(", ") || "nothing";
+  if (value && typeof value === "object") return Object.entries(value).map(([key, item]) =>
+    `${nameOf(key)} ${item && typeof item === "object" ? `(${sayMemory(item)})` : nameOf(item)}`).join(", ") || "nothing";
   return typeof value === "boolean" ? (value ? "yes" : "no") : String(nameOf(value));
 }
 
@@ -755,6 +807,11 @@ function memoryNote(id) {
   const changed = answersOf(id).flatMap(({ before, after }) =>
     Object.keys(after).filter((name) => JSON.stringify(before[name]) !== JSON.stringify(after[name])).map((name) => `${name}: ${sayMemory(after[name])}`));
   return changed.at(-1) ?? null;
+}
+
+function ratingNote(id) {
+  const count = Object.values(state.ratings).flatMap(Object.values).filter(Boolean).length;
+  return count && trustOf(state.design, answers)?.ratings.component === id ? `${count} rating${count === 1 ? "" : "s"}` : null;
 }
 
 function runText() {
@@ -779,8 +836,9 @@ function renderRun() {
   $("fair").classList.toggle("primary", !$("fair").hidden);
   $("play").classList.toggle("primary", $("fair").hidden);
   $("order").value = state.order;
-  $("double").checked = doubled();
+  $("double").checked = Boolean(doubled());
   if (state.tab === "run") renderTab();
+  renderReviews();
   updateIssueLinks();
 }
 
@@ -1024,6 +1082,9 @@ function renderInspector() {
   const editable = node.type !== "shared";
   const body = {
     actor: () => [h("p", { className: "tag-line" }, "Someone who uses the app"),
+      choice("people", "How many people play this part in a run?", String(model.crowdOf(node.item)),
+        Array.from({ length: model.MAX_CROWD }, (_, index) => [String(index + 1), String(index + 1)]),
+        (value) => edit((design) => { selectedItem(design).people = Number(value); })),
       node.item.capabilities.length > 0 && h("p", { className: "panel-note" }, `Can: ${node.item.capabilities.join(", ")}`)],
     component: () => componentForm(node.item),
     resource: () => resourceForm(node.item),
@@ -1211,11 +1272,20 @@ function updateIssueLinks() {
   for (const id of ["add-issue", "footer-add-issue"]) $(id).href = issueUrl();
 }
 
-// The sample people have looked at the booking example, so only it shows them.
+// Whose word counts for you: the sample people who looked at the booking
+// example, or everybody in a design that has a part for ratings.
 function renderReviews() {
   const example = ["faulty-booking", "safe-booking"].includes(state.design.studio.id);
-  $("trust").hidden = !example;
-  if (example) renderTrust(state.level, model.raceGuard(state.design, "slot") ? "safe" : "faulty");
+  const trust = trustOf(state.design, answers);
+  $("trust").hidden = !example && !trust;
+  if (example) renderReviewers(state.level, model.raceGuard(state.design, "slot") ? "safe" : "faulty");
+  else if (trust) {
+    const { votes } = trust;
+    renderPeople(state.level, {
+      people: present().map(({ name }) => ({ id: name, name: nameOf(name) })),
+      votes: votes && (answersOf(votes.component).at(-1)?.after[votes.memory] ?? {}), ratings: state.ratings, rate,
+    });
+  }
 }
 
 function renderKinds() {
@@ -1236,7 +1306,6 @@ function render() {
   renderInspector();
   renderTabs();
   renderTab();
-  renderReviews();
 }
 
 // ── Levels: what is shown, never what is allowed ───────────────────────────
@@ -1268,7 +1337,8 @@ const EXAMPLES = {
   faulty: ["Two guests, one seat", "./data/faulty-booking.json"],
   safe: ["Two guests, one owner", "./data/safe-booking.json"],
   ticket: ["Ticket sale: two things at once", "./data/ticket-sale.json"],
-  voting: ["Village vote: a part that answers", "./data/voting.json"],
+  voting: ["Group or organization vote, with trust", "./data/voting.json"],
+  trust: ["FreeTrust: people, groups, organizations", "./data/trust.json"],
 };
 
 function startBlank() {
@@ -1296,6 +1366,10 @@ function setUpButtons(examples) {
   $("add-step").onclick = () => add((design) => model.addStep(design));
   $("add-join").onclick = () => add((design) => model.addStep(design, "join"));
   $("add-resource").onclick = () => add((design) => model.addResource(design));
+  $("add-trust").onclick = () => add((design) => {
+    const { ratings } = trustOf(design, (id) => logicOf(design, id)) ?? {};
+    return ratings ? `component:${ratings.component}` : addTrust(design);
+  });
   $("add-new").onclick = () => add((design) => model.addNew(design));
   $("block-search").oninput = (event) => { state.query = event.target.value; renderBlocks(); };
   $("play").onclick = play;

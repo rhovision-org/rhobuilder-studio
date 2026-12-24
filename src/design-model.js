@@ -140,6 +140,14 @@ export function addActor(design, name = "person") {
   return keyOf("actor", id);
 }
 
+// How many people play this part in a run. “Two of each person” can ask for more,
+// or with false for just one.
+export const MAX_CROWD = 5;
+export function crowdOf(actor, double = null) {
+  const people = Number.isInteger(actor.people) ? Math.min(Math.max(actor.people, 1), MAX_CROWD) : 1;
+  return double === false ? 1 : Math.max(people, double ? 2 : 1);
+}
+
 export function addResource(design, name = "record") {
   const id = freeId(design, name);
   const stateCell = `${id.replace(/-([a-z0-9])/g, (_, letter) => letter.toUpperCase())}State`;
