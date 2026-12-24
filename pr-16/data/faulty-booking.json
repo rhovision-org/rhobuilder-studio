@@ -1,0 +1,235 @@
+{
+  "schema": "rhobuilder.design/v1",
+  "studio": {
+    "id": "faulty-booking",
+    "title": "Look, then take",
+    "caption": "Both guests look at the seat before either takes it.",
+    "derivedFrom": "booking.json",
+    "modelVersion": "studio.demo/v2"
+  },
+  "app": {
+    "name": "Two guests, one seat",
+    "slug": "bookable-service-faulty",
+    "summary": "Two guests want the same seat. Each one looks first and then takes it.",
+    "networks": [
+      "devnet",
+      "testnet"
+    ]
+  },
+  "uniqueValue": "Visualizes a stale read that lets two guests reserve one capacity slot.",
+  "actors": [
+    {
+      "id": "guestA",
+      "label": "Guest A",
+      "capabilities": [
+        "book"
+      ]
+    },
+    {
+      "id": "guestB",
+      "label": "Guest B",
+      "capabilities": [
+        "book"
+      ]
+    },
+    {
+      "id": "provider",
+      "label": "Provider",
+      "capabilities": [
+        "confirm",
+        "settle"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "slot",
+      "label": "Seat 42",
+      "owner": "app",
+      "stateCell": "slotState",
+      "lifecycle": [
+        "free",
+        "taken"
+      ],
+      "capacity": 1
+    }
+  ],
+  "components": [
+    {
+      "id": "booking",
+      "tag": "reuse",
+      "primitive": "rshare.booking",
+      "adapter": "booking-adapter.rho"
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "one-winner",
+      "given": "one free slot",
+      "when": "two guests ask for it at once",
+      "then": "one guest gets it and the other is told no",
+      "components": [
+        "booking"
+      ],
+      "arms": []
+    }
+  ],
+  "conservation": [],
+  "remedies": [],
+  "graph": {
+    "vertices": [
+      {
+        "id": "guestA",
+        "label": "Guest A",
+        "kind": "actor",
+        "owner": "app",
+        "x": 100,
+        "y": 90
+      },
+      {
+        "id": "guestB",
+        "label": "Guest B",
+        "kind": "actor",
+        "owner": "app",
+        "x": 100,
+        "y": 330
+      },
+      {
+        "id": "checkA",
+        "label": "Look at the seat",
+        "kind": "check",
+        "owner": "app",
+        "x": 325,
+        "y": 90
+      },
+      {
+        "id": "checkB",
+        "label": "Look at the seat",
+        "kind": "check",
+        "owner": "app",
+        "x": 325,
+        "y": 330
+      },
+      {
+        "id": "slot",
+        "label": "Seat 42",
+        "kind": "cell",
+        "owner": "app",
+        "x": 560,
+        "y": 210
+      },
+      {
+        "id": "reserveA",
+        "label": "Take the seat",
+        "kind": "effect",
+        "owner": "app",
+        "x": 790,
+        "y": 90
+      },
+      {
+        "id": "reserveB",
+        "label": "Take the seat",
+        "kind": "effect",
+        "owner": "app",
+        "x": 790,
+        "y": 330
+      },
+      {
+        "id": "booking",
+        "label": "booking",
+        "kind": "adapter",
+        "owner": "app",
+        "x": 1010,
+        "y": 210
+      },
+      {
+        "id": "provider",
+        "label": "Provider",
+        "kind": "actor",
+        "owner": "app",
+        "x": 1010,
+        "y": 400
+      }
+    ],
+    "edges": [
+      {
+        "id": "a-requests",
+        "from": "guestA",
+        "to": "checkA",
+        "verb": "asks",
+        "kind": "causal"
+      },
+      {
+        "id": "b-requests",
+        "from": "guestB",
+        "to": "checkB",
+        "verb": "asks",
+        "kind": "causal"
+      },
+      {
+        "id": "a-reads",
+        "from": "checkA",
+        "to": "slot",
+        "verb": "looks",
+        "kind": "resource"
+      },
+      {
+        "id": "b-reads",
+        "from": "checkB",
+        "to": "slot",
+        "verb": "looks",
+        "kind": "resource"
+      },
+      {
+        "id": "a-proceeds",
+        "from": "checkA",
+        "to": "reserveA",
+        "verb": "is free",
+        "kind": "causal"
+      },
+      {
+        "id": "b-proceeds",
+        "from": "checkB",
+        "to": "reserveB",
+        "verb": "is free",
+        "kind": "causal"
+      },
+      {
+        "id": "a-writes",
+        "from": "reserveA",
+        "to": "slot",
+        "verb": "takes",
+        "kind": "exclusion"
+      },
+      {
+        "id": "b-writes",
+        "from": "reserveB",
+        "to": "slot",
+        "verb": "takes",
+        "kind": "exclusion"
+      },
+      {
+        "id": "a-hold",
+        "from": "reserveA",
+        "to": "booking",
+        "verb": "hold",
+        "kind": "data"
+      },
+      {
+        "id": "b-hold",
+        "from": "reserveB",
+        "to": "booking",
+        "verb": "hold",
+        "kind": "data"
+      },
+      {
+        "id": "provider-authority",
+        "from": "provider",
+        "to": "booking",
+        "verb": "may confirm",
+        "kind": "authority"
+      }
+    ]
+  },
+  "concurrency": []
+}
