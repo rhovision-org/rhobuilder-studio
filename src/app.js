@@ -7,6 +7,7 @@ import { createAppView } from "./app-view.js";
 import * as model from "./design-model.js";
 import { loadEngine } from "./engine.js";
 import { flowForm } from "./flow-form.js";
+import { setUpHelp } from "./help.js";
 import { ASK_TYPES, addTrust, logicOf, problemsOf, trustOf, withLogic } from "./logic.js";
 import { logicForm } from "./logic-form.js";
 import { LEVELS, LEVEL_KEY, chooseLevel } from "./levels.js";
@@ -1510,6 +1511,7 @@ async function start() {
 }
 
 renderLevel();
+setUpHelp();
 start().catch((error) => {
   $("story").textContent = `The page could not start: ${error.message}`;
 });
