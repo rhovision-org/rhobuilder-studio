@@ -149,7 +149,7 @@ export function notesOfApp(design, registry) {
 
 // ── Rholang ────────────────────────────────────────────────────────────────
 
-const quote = (text) => {
+export const quote = (text) => {
   if (text.includes('"')) throw new Error("a text with a double quote cannot be written in Rholang");
   return `"${text}"`;
 };
@@ -340,9 +340,12 @@ export function rholangOfApp(design, registry) {
       '    if (c.get("off")) { @case!(c) } else {', '      @case!(c.set("off", true).set("open", {}).set("done", [])) | undo!(case, *id, me, c.get("done"))', "    }", "  }", "}"],
     ["contract undo(@case, id, @me, @list) = {", "  match list {", ...indent(undoing.flat(), 2), "    _ => { Nil }", "  }", "}"],
     ...boxes.map(boxContract),
-    ...[...real].map((id) => [`// ${comment(labelOf(map.nodes.get(id)))}, written from what you said it does`, "new state in {", ...indent(partLines(design, id, names.get(id))), "}"]),
+    ...[...real].map((id) => [`// ${comment(labelOf(map.nodes.get(id)))}, written from what you said it does`, "new give in {", `  give!(*mem_${names.get(id)}) |`, "  for (state <- give) {", ...indent(partLines(design, id, names.get(id)), 2), "  }", "}"]),
+    // Knowing where something is kept is not enough to change it: no contract can turn these back into names.
+    ["// Where everything is kept, so that a page can read it from a node without running anything",
+      `index!({"owner": owner, "cases": *cases, "roles": *roles, "holds": {${[...records.map(({ id }) => `${quote(id)}: *${names.get(id)}`), ...[...real].map((id) => `${quote(id)}: *mem_${names.get(id)}`)].join(", ")}}})`],
   ];
-  const fresh = ["App", "ownerCh", "uriCh", "cases", "roles", "ask", "callOff", "undo", ...boxes.map(({ id }) => boxOf(id)), ...records.map(({ id }) => names.get(id)), ...[...real].map((id) => names.get(id))];
+  const fresh = ["App", "index", "ownerCh", "uriCh", "cases", "roles", "ask", "callOff", "undo", ...boxes.map(({ id }) => boxOf(id)), ...records.map(({ id }) => names.get(id)), ...[...real].flatMap((id) => [names.get(id), `mem_${names.get(id)}`])];
   return `// ${comment(design.app.name) || "An app"}: the whole process, written by Visual RhoBuilder from the drawing.
 // Reviewed by nobody yet. An edit made here is not read back into the design.
 //
@@ -362,7 +365,7 @@ new rs(\`rho:registry:insertArbitrary\`), revAddr(\`rho:rev:address\`),${waits ?
 ${indent(joinParts(parts), 3).join("\n")} |
 
       rs!(bundle+{*App}, *uriCh) |
-      for (@uri <- uriCh) { deployId!([uri]) }
+      for (@uri <- uriCh) { deployId!([uri, *index]) }
     }
   }
 }
