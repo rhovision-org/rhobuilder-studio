@@ -8,6 +8,8 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b1020'/%3E%3Cpath d='M18 46V20h14c7 0 11 4 11 10s-4 9-9 9l10 7h-8l-9-7h-2v7zm7-13h6c3 0 5-1 5-4s-2-4-5-4h-6z' fill='%237c9cff'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./logic-form.css">
+  <link rel="stylesheet" href="./app-view.css">
+  <link rel="stylesheet" href="./help.css">
 </head>
 <body>
   <div class="app-shell">
@@ -24,6 +26,10 @@
         <span class="status-pill" data-level-min="advanced"><span class="status-dot"></span> Offline model</span>
         <span class="pill" data-level-min="advanced">No wallet</span>
         <span class="pill" data-level-min="advanced">No chain writes</span>
+        <div class="help">
+          <button class="button small" id="help" type="button" aria-expanded="false" aria-controls="help-menu">Help ▾</button>
+          <nav class="help-menu" id="help-menu" aria-label="Help topics" hidden></nav>
+        </div>
         <a class="button small issue-link" id="add-issue" target="_blank" rel="noopener"
           href="https://github.com/rhovision-org/visual-rhobuilder/issues/new?title=Demo%201%20feedback">Add an issue</a>
         <a class="text-link" data-level-min="advanced" href="./cooperation.html">Ride commitment recovery</a>
@@ -52,7 +58,10 @@
           <div class="add-row">
             <button class="button small" id="add-actor" type="button">+ Person</button>
             <button class="button small" id="add-step" type="button">+ Step</button>
+            <button class="button small" id="add-decide" type="button">+ Decide</button>
             <button class="button small" id="add-join" type="button">+ Wait for all</button>
+            <button class="button small" id="add-first" type="button">+ First to come</button>
+            <button class="button small" id="add-stop" type="button">+ Call it off</button>
             <button class="button small" id="add-resource" type="button">+ Record</button>
             <button class="button small" id="add-new" type="button">+ New part</button>
           </div>
@@ -90,6 +99,8 @@
 
         <aside class="panel form" id="inspector" data-level-min="advanced" aria-label="Details"></aside>
       </div>
+
+      <section class="panel app" id="app" aria-label="Try the app"></section>
 
       <section class="panel results" data-level-min="advanced">
         <div class="tabs" role="tablist" aria-label="Results">
@@ -148,6 +159,7 @@
     </footer>
   </div>
 
+  <aside class="help-panel" id="help-panel" aria-labelledby="help-title" hidden></aside>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
   <script type="module" src="./src/app.js"></script>
 </body>
