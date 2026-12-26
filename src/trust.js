@@ -75,6 +75,18 @@ export function weighReviews(level, designKey, viewer) {
   return totals;
 }
 
+// The votes, one each, and what the people the viewer trusts chose, each as
+// heavy as the viewer's trust in them. The second never changes the first.
+export function readVotes(votes, level, viewer) {
+  const [plain, trusted] = [new Map(), new Map()];
+  for (const [person, choice] of Object.entries(votes)) {
+    plain.set(choice, (plain.get(choice) ?? 0) + 1);
+    if (person !== viewer && level[person] > 0) trusted.set(choice, (trusted.get(choice) ?? 0) + level[person]);
+  }
+  const sorted = (counts) => [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  return { plain: sorted(plain), trusted: sorted(trusted) };
+}
+
 // Saved choices are data from storage: keep only known people and 1 to 4.
 export function parseChoices(text) {
   try {

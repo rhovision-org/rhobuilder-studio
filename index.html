@@ -56,7 +56,7 @@
         <aside class="panel blocks" id="palette" data-level-min="advanced" aria-labelledby="blocks-title" tabindex="-1">
           <h2 id="blocks-title">Add to the process</h2>
           <div class="add-row">
-            <button class="button small" id="add-actor" type="button">+ Person</button>
+            <button class="button small" id="add-actor" type="button">+ Person or group</button>
             <button class="button small" id="add-step" type="button">+ Step</button>
             <button class="button small" id="add-decide" type="button">+ Decide</button>
             <button class="button small" id="add-join" type="button">+ Wait for all</button>
@@ -64,6 +64,7 @@
             <button class="button small" id="add-stop" type="button">+ Call it off</button>
             <button class="button small" id="add-resource" type="button">+ Record</button>
             <button class="button small" id="add-new" type="button">+ New part</button>
+            <button class="button small" id="add-trust" type="button">+ Trust</button>
           </div>
           <h3>Already on rholo</h3>
           <p class="panel-note">Use one of these instead of building it.</p>
@@ -128,19 +129,17 @@
         <div class="panel-head">
           <div>
             <p class="kicker" data-level-min="advanced">FREETRUST · FREEDOM TO TRUST</p>
-            <h2 id="trust-title">Who do you trust to check this?</h2>
-            <p class="caption">You choose. Nobody is chosen for you, and trust passes on through the people you pick,
-              getting smaller each time.</p>
+            <h2 id="trust-title"></h2>
+            <p class="caption" id="trust-caption"></p>
           </div>
-          <label class="trust-viewer" data-level-min="advanced">See it as
+          <label class="trust-viewer" id="trust-viewer-label">See it as
             <select id="trust-viewer"></select>
           </label>
         </div>
         <ul class="trust-list" id="trust-list"></ul>
         <p class="trust-result" id="trust-result" role="status" aria-live="polite"></p>
-        <p class="panel-note">These people and the bot are made up. Your choices stay in this browser. Opinions never change
-          what the test run shows. This is one person's view. A group's view is what the group decides together, not a sum
-          of these.<span data-level-min="expert"> Rule: level = min(rating, rater's level − 1), root = 5,
+        <p class="panel-note"><span id="trust-note"></span> This is one side's view. A group's view is what the group decides
+          together, not a sum of these.<span data-level-min="expert"> Rule: level = min(rating, rater's level − 1), root = 5,
           as in quantum-os <code>trustLevels</code> and rholo <code>rho:gov:trustLevels</code>, with the
           viewer as the root. No identities, signatures or censure here.</span></p>
       </section>
