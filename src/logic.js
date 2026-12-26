@@ -286,12 +286,40 @@ function actionCase(logic, arm, action) {
 const snake = (id) => id.toLowerCase().replace(/[^a-z0-9]/g, "_").replace(/^_+|_+$/g, "") || "component";
 const contractFile = (id) => `contracts/src/30_${snake(id)}.rho`;
 
-// The contract for a part whose logic is complete. `name` is the contract's name.
-export function rholangOf(design, id, name) {
+// The lines that make up a finished part: its memory and its two ways in. They
+// need `revAddr` and `owner`, the address of whoever set it up, around them.
+export function partLines(design, id, name) {
   if (!logicOf(design, id) || problemsOf(design, id).length) throw new Error(`the logic of ${id} is not finished`);
   const logic = logicOf(design, id);
   const start = logic.memory.map((item) => `${quote(item.name)}: ${START[item.type] ?? literal(item.start)}`).join(", ");
   const cases = [...logic.actions].flatMap(([arm, action]) => actionCase(logic, arm, action));
+  return `state!({${start}}) |
+contract ${name}(@"get", ret) = {
+  for (@s <<- state) { ret!(s) }
+} |
+contract ${name}(@"health", ret) = {
+  for (@_ <<- state) { ret!((true, "ready")) }
+} |
+contract ${name}(@action, caller, @answers, ret) = {
+  new meCh in {
+    revAddr!("fromDeployerId", *caller, *meCh) |
+    for (@me <- meCh) {
+      if (me == Nil) { ret!((false, "no identity")) } else {
+        for (@s <- state) {
+          match [action, answers] {
+${cases.map((line) => `            ${line}`).join("\n")}
+            _ => { state!(s) | ret!((false, "unknown action, or the wrong kind of answers")) }
+          }
+        }
+      }
+    }
+  }
+}`.split("\n");
+}
+
+// The contract for a part whose logic is complete. `name` is the contract's name.
+export function rholangOf(design, id, name) {
+  const lines = partLines(design, id, name).map((line) => `      ${line}`).join("\n");
   return `// ${name}: written by Visual RhoBuilder from the choices in design.json.
 // Reviewed by nobody yet. An edit made here is not read back into the design.
 //
@@ -304,28 +332,7 @@ new rs(\`rho:registry:insertArbitrary\`), revAddr(\`rho:rev:address\`),
   new ${name}, state, ownerCh, uriCh in {
     revAddr!("fromDeployerId", *deployerId, *ownerCh) |
     for (@owner <- ownerCh) {
-      state!({${start}}) |
-      contract ${name}(@"get", ret) = {
-        for (@s <<- state) { ret!(s) }
-      } |
-      contract ${name}(@"health", ret) = {
-        for (@_ <<- state) { ret!((true, "ready")) }
-      } |
-      contract ${name}(@action, caller, @answers, ret) = {
-        new meCh in {
-          revAddr!("fromDeployerId", *caller, *meCh) |
-          for (@me <- meCh) {
-            if (me == Nil) { ret!((false, "no identity")) } else {
-              for (@s <- state) {
-                match [action, answers] {
-${cases.map((line) => `                  ${line}`).join("\n")}
-                  _ => { state!(s) | ret!((false, "unknown action, or the wrong kind of answers")) }
-                }
-              }
-            }
-          }
-        }
-      } |
+${lines} |
       rs!(bundle+{*${name}}, *uriCh) |
       for (@uri <- uriCh) { deployId!([uri]) }
     }

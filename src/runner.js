@@ -27,7 +27,7 @@ export function peopleOf(design) {
 }
 
 // The interpreter's answers as plain values. Addresses become people again.
-function plain(value, names) {
+export function plain(value, names) {
   if (typeof value === "string") return names.get(value) ?? value;
   if (value === null || typeof value !== "object") return value;
   if (value.int !== undefined) return Number.isSafeInteger(Number(value.int)) ? Number(value.int) : value.int;
@@ -39,16 +39,11 @@ function plain(value, names) {
 const PRELUDE = "rl(`rho:registry:lookup`), id(`rho:rchain:deployerId`), out(`rho:rchain:deployId`)";
 
 /**
- * Start a run. `files` are rhobuilder's generated files for this design.
- * Only parts with finished logic are installed; `run.parts` names them.
- *
- * act() performs one action and resolves to one event:
- *   { person, actor, component, action, inputs, ok, reason, before, after, source }
- * or to null if the part has no finished logic or no such action. `before` and
- * `after` are what the part remembers. A refusal leaves them equal.
+ * One private world with the people of a design in it. `deploy(term, person)`
+ * resolves to the one answer a term gives on its deploy id. `literal(ask, value)`
+ * writes an answer to a question as Rholang.
  */
-export async function startRun(input, files, source) {
-  const design = structuredClone(input); // edits after this do not reach the run
+export async function openWorld(design, source) {
   const Runner = await (ready ??= load(source).catch(() => {
     ready = null; // a failed download may be tried again
     throw new Error("rholo's interpreter could not be loaded. Check the connection and try again.");
@@ -56,8 +51,6 @@ export async function startRun(input, files, source) {
   const world = await Runner.create();
   const people = peopleOf(design);
   const names = new Map(people.map(({ name }) => [world.address(name), name]));
-  const { files: contracts, written } = withLogic(design, files);
-  const uris = new Map();
   let last = Promise.resolve();
 
   // One at a time, as deploys in a block are.
@@ -71,14 +64,6 @@ export async function startRun(input, files, source) {
     last = next.catch(() => {});
     return next;
   };
-  const call = (component, send, person) =>
-    deploy(`new ${PRELUDE}, found in { rl!(\`${uris.get(component)}\`, *found) | for (part <- found) { ${send} } }`, person);
-  const read = (component) => call(component, 'part!("get", *out)', SETTER);
-
-  for (const [id, file] of written) {
-    const { setUpBy } = logicOf(design, id);
-    uris.set(id, (await deploy(contracts[file], setUpBy ? `${setUpBy} 1` : SETTER))[0]);
-  }
 
   const literal = (ask, value) => {
     if (ask.type === "person") {
@@ -90,6 +75,32 @@ export async function startRun(input, files, source) {
     if (ask.type === "text" && (typeof value !== "string" || value.includes('"'))) throw new Error(`“${ask.name}” needs words without a double quote.`);
     return ask.type === "text" ? `"${value}"` : String(value);
   };
+
+  return { people, deploy, literal, address: (name) => world.address(name), setBlock: (number) => world.set_block(number) };
+}
+
+/**
+ * Start a run. `files` are rhobuilder's generated files for this design.
+ * Only parts with finished logic are installed; `run.parts` names them.
+ *
+ * act() performs one action and resolves to one event:
+ *   { person, actor, component, action, inputs, ok, reason, before, after, source }
+ * or to null if the part has no finished logic or no such action. `before` and
+ * `after` are what the part remembers. A refusal leaves them equal.
+ */
+export async function startRun(input, files, source) {
+  const design = structuredClone(input); // edits after this do not reach the run
+  const { people, deploy, literal } = await openWorld(design, source);
+  const { files: contracts, written } = withLogic(design, files);
+  const uris = new Map();
+  const call = (component, send, person) =>
+    deploy(`new ${PRELUDE}, found in { rl!(\`${uris.get(component)}\`, *found) | for (part <- found) { ${send} } }`, person);
+  const read = (component) => call(component, 'part!("get", *out)', SETTER);
+
+  for (const [id, file] of written) {
+    const { setUpBy } = logicOf(design, id);
+    uris.set(id, (await deploy(contracts[file], setUpBy ? `${setUpBy} 1` : SETTER))[0]);
+  }
 
   const asksOf = (component, action) => (uris.has(component) && logicOf(design, component).actions.get(action)?.asks) || null;
 
