@@ -10,7 +10,7 @@ Read it before changing anything.
 - **Pat (`@PatrickMockridge`)** leads rhovision-org/rhobuilder. Visual RhoBuilder follows rhobuilder and never
   leads it. Pat approves anything that might touch rhobuilder, plus any change to the tether.
 - **Peter (`@peteratomic`)** owns the UI (`index.html`, `styles.css`, `src/app.js`, `docs/demo.png`)
-  together with Jim.
+  together with Jim. He is not reviewing until after the formal testnet release; until then Jim reviews UI changes.
 - **Jim (`@jimscarver`)** owns the rest: the model, the data and the tech/math.
 
 ## Rules for agents
@@ -27,10 +27,10 @@ Read it before changing anything.
 5. Keep the "Model trace only — not Rholo execution evidence" boundary. Visual RhoBuilder never claims
    execution, proof or deployment.
 6. Open every PR from a branch of this repository, never a fork, so it gets a live preview at
-   `https://rhovision-org.github.io/visual-rhobuilder/pr-<number>/`. Put that link in your report
+   `https://visual.rholo.org/pr-<number>/`. Put that link in your report
    once the preview comment appears. If the PR changes the interface (`index.html`,
-   `cooperation.html`, `styles.css`, `src/`), request a review from `@peteratomic` and don't call it
-   done until he has tried the preview.
+   `cooperation.html`, `styles.css`, `src/`), Jim tries the preview. Don't request a review from
+   `@peteratomic`, or hold work for him, until after the formal testnet release.
 
 ## Pareto efficiency (#393)
 

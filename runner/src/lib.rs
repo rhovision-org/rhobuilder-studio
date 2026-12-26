@@ -4,13 +4,20 @@
 //! the pinned rholo commit, over an empty in-memory tuple space. There is no
 //! network, no block, no fee and no signature. A "person" is a name turned into
 //! a stand-in public key that nobody holds a private key for.
+//!
+//! `address_of` and `sign_deploy` are for the test network: they do what the
+//! node does, with the node's own code. They send nothing; src/network.js does.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use rchain_crypto::hash::blake2b256_hash::Blake2b256Hash;
 use rchain_crypto::hash::blake2b512_random::Blake2b512Random;
+use rchain_crypto::signatures::secp256k1::Secp256k1;
 use rchain_models::ast::{Expr, Par};
+use rchain_models::casper::protocol::casper_message::{
+    deploy_signing_preimage, ChainDomain, DeployData, DeployDomain,
+};
 use rchain_models::normalizer_env::{DEPLOYER_ID_URI, DEPLOY_ID_URI};
 use rchain_models::rholang::RhoType::{RhoDeployId, RhoDeployerId};
 use rchain_models::runtime::{BindPattern, ListParWithRandom, TaggedContinuation};
@@ -22,6 +29,7 @@ use rchain_rholang::util::rev_address::RevAddress;
 use rchain_rspace::factory::create_history_repository;
 use rchain_rspace::hot_store::InMemHotStore;
 use rchain_rspace::rspace::{JoinCleanupMode, RSpace};
+use rchain_shared::base16;
 use rchain_shared::store_manager::InMemoryStoreManager;
 use serde_json::{json, Value};
 use wasm_bindgen::prelude::*;
@@ -57,6 +65,52 @@ fn to_json(par: &Par) -> Value {
     }
 }
 
+fn key_from(secret: &str) -> Result<(Vec<u8>, Vec<u8>), String> {
+    let secret = base16::decode(secret)
+        .filter(|bytes| bytes.len() == 32 && Secp256k1::sec_key_verify(bytes))
+        .ok_or("this is not a key")?;
+    let public = Secp256k1::to_public_bytes(&secret).map_err(|error| error.to_string())?;
+    Ok((secret, public))
+}
+
+/// The address the holder of this secret key (64 hex digits) has.
+#[wasm_bindgen]
+pub fn address_of(secret: &str) -> Result<String, String> {
+    let (_, public) = key_from(secret)?;
+    RevAddress::from_deployer_id(&public).map(|address| address.to_base58()).ok_or_else(|| "this key has no address".into())
+}
+
+/// Sign a deploy for one chain, named by the hash of its first block, so that
+/// the signature is worth nothing on any other. Returns the body of
+/// `POST /api/deploy` as JSON. Numbers are `f64` because that is what a page has.
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn sign_deploy(
+    secret: &str, term: String, shard: String, genesis: &str,
+    timestamp: f64, phlo_limit: f64, phlo_price: f64, after_block: f64,
+) -> Result<String, String> {
+    let (secret, public) = key_from(secret)?;
+    let chain = ChainDomain::from_hex(genesis).map_err(|error| error.to_string())?;
+    let data = DeployData {
+        term,
+        timestamp: timestamp as i64,
+        phlo_price: phlo_price as i64,
+        phlo_limit: phlo_limit as i64,
+        valid_after_block_number: after_block as i64,
+        shard_id: shard,
+        attachments: Vec::new(),
+    };
+    let digest = Blake2b256Hash::create(&deploy_signing_preimage(&data, DeployDomain::Chain(chain)));
+    let signature = Secp256k1::sign_bytes(digest.as_bytes(), &secret).map_err(|error| error.to_string())?;
+    Ok(json!({
+        "data": data,
+        "deployer": base16::encode(&public),
+        "signature": base16::encode(&signature),
+        "sigAlgorithm": "secp256k1",
+    })
+    .to_string())
+}
+
 /// One private in-memory world. Each `deploy` runs to the end before the next.
 #[wasm_bindgen]
 pub struct Runner {
@@ -88,6 +142,14 @@ impl Runner {
     /// The address a contract sees when this person calls it.
     pub fn address(&self, person: &str) -> Option<String> {
         RevAddress::from_deployer_id(&key_of(person)).map(|address| address.to_base58())
+    }
+
+    /// The block a contract sees from now on (`rho:block:data`). Time does not
+    /// pass by itself here, so whoever holds the world says how late it is.
+    pub fn set_block(&self, number: u32) {
+        let mut data = self.runtime.block_data();
+        data.block_number = i64::from(number).try_into().unwrap_or(data.block_number);
+        self.runtime.set_block_data(data);
     }
 
     /// Run a term as this person. Returns JSON: `{"replies": [...]}` with what it

@@ -2,16 +2,20 @@
 // Editing is src/design-model.js, running is src/process.js, and the verdict and
 // the contracts come from rhobuilder itself through src/engine.js.
 
+import { problemsOfApp, rholangOfApp, sayCondition } from "./app-contract.js";
+import { createAppView } from "./app-view.js";
 import * as model from "./design-model.js";
 import { loadEngine } from "./engine.js";
-import { ASK_TYPES, logicOf, problemsOf, withLogic } from "./logic.js";
+import { flowForm } from "./flow-form.js";
+import { setUpHelp } from "./help.js";
+import { ASK_TYPES, addTrust, logicOf, problemsOf, trustOf, withLogic } from "./logic.js";
 import { logicForm } from "./logic-form.js";
 import { LEVELS, LEVEL_KEY, chooseLevel } from "./levels.js";
 import {
   ORDERS, callOf, choices, createRun, isRecord, labelOf, pick, readsOnly, starters, step, story, tryEveryOrder,
 } from "./process.js";
 import { peopleOf, startRun } from "./runner.js";
-import { renderTrust, setUpTrust } from "./trust-view.js";
+import { renderPeople, renderReviewers, setUpTrust } from "./trust-view.js";
 
 const DRAFT_KEY = "vrb-design";
 const MAX_BYTES = 1024 * 1024; // the limit rhobuilder puts on a design
@@ -50,7 +54,9 @@ const state = {
   turn: 0,
   search: null, // what trying every order found
   replay: null, // the picks still to play back
+  light: null, // what the running app shows on the graph, instead of the run
   parts: null, // the new parts of this run, on rholo's interpreter
+  ratings: {}, // who rated whom in this design; ratings outlive a run
   asking: false, // a part is answering; one step at a time
   answers: {}, // what was last typed for each question
   hidden: new Set(), // connection kinds switched off (Expert)
@@ -160,6 +166,7 @@ function type(fieldId, change) {
   recheck();
   renderTitle();
   renderRun();
+  appView.render();
   if (!["tests", "run"].includes(state.tab)) renderTab();
   renderTabs();
 }
@@ -181,12 +188,14 @@ function replaceDesign(next, message) {
   state.selected = null;
   state.lastField = null;
   state.double = null;
+  state.ratings = {};
   recheck();
   render();
   toast(`${message}${state.level === "simple" ? "" : " Undo brings back the previous one."}`);
 }
 
 function recheck() {
+  appView.stop();
   state.report = state.check(snapshot(), state.registryText);
   resetRun();
 }
@@ -225,8 +234,8 @@ async function pipe(bytes, transform) {
 }
 
 // The whole design travels in the part of the link that is never sent to a server.
-async function shareLink() {
-  const packed = await pipe(new TextEncoder().encode(snapshot()), new CompressionStream("deflate-raw"));
+async function shareLink(design = snapshot()) {
+  const packed = await pipe(new TextEncoder().encode(design), new CompressionStream("deflate-raw"));
   let binary = "";
   for (const byte of packed) binary += String.fromCharCode(byte);
   const code = btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
@@ -291,13 +300,14 @@ function add(change) {
 // ── The drawing ────────────────────────────────────────────────────────────
 
 const TAG_WORDS = { reuse: "already exists", extend: "adapter", new: "new part" };
-const STEP_NOTES = { check: "looks", effect: "does", process: "passes on", join: "waits for all" };
+const STEP_NOTES = { check: "looks", effect: "does", process: "passes on", join: "waits for all",
+  decide: "decides which way", first: "first to come goes on", stop: "undoes what was done" };
 
 function subtitle(node) {
-  if (node.type === "actor") return "person";
+  if (node.type === "actor") return "person or group";
   if (isRecord(node)) return recordNote(node.id);
   if (node.type === "shared") return `shared · ${node.item.owner}`;
-  if (node.type === "component") return memoryNote(node.id) ?? node.item.primitive ?? TAG_WORDS[node.item.tag] ?? node.item.tag;
+  if (node.type === "component") return ratingNote(node.id) ?? memoryNote(node.id) ?? node.item.primitive ?? TAG_WORDS[node.item.tag] ?? node.item.tag;
   return STEP_NOTES[node.item.kind] ?? (node.item.kind || "part");
 }
 
@@ -316,8 +326,8 @@ function renderBoard() {
   const at = model.positionsOf(state.design, state.registry);
   const byId = new Map(nodes.map((node) => [node.id, node]));
   // While a run is on the graph, red means what went wrong in the run.
-  const troubled = state.run.step ? new Set() : troubledKeys();
-  const { run } = state;
+  const run = state.light ? { problems: [], ...state.light } : state.run;
+  const troubled = state.light || run.step ? new Set() : troubledKeys();
   const broken = new Set(run.problems.map((problem) => problem.record));
   const width = Math.max(1010, ...nodes.map((node) => at[node.key].x + NODE.w / 2 + 30));
   const height = Math.max(430, ...nodes.map((node) => at[node.key].y + NODE.h / 2 + 30));
@@ -336,11 +346,17 @@ function renderBoard() {
     const look = `wire wire-${modeFor(edge, byId)}${run.visited.includes(edge.id) ? " used" : ""}${live ? " live" : ""}${live && (run.last.problem || !run.last.ok) ? " wrong" : ""}`;
     const [a, b] = [at[from.key], at[to.key]];
     const middle = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 7, "text-anchor": "middle", class: "wire-label" };
+    const text = wireText(edge, from);
+    if (from === to) {
+      const label = s("text", { ...middle, y: a.y - NODE.h / 2 - 34 });
+      label.textContent = text;
+      return [s("path", { d: `M${a.x + 34} ${a.y - NODE.h / 2} c18 -38 -86 -38 -68 0`, class: look, "data-edge": edge.id, "marker-end": "url(#arrow)" }), label];
+    }
     // Boxes in one column are joined top to bottom, others side to side.
     if (Math.abs(b.x - a.x) < NODE.w && Math.abs(b.y - a.y) > NODE.h) {
       const down = b.y > a.y ? 1 : -1;
       const label = s("text", { ...middle, y: middle.y + 11 });
-      label.textContent = edge.verb || edge.label || "";
+      label.textContent = text;
       return [s("path", {
         d: `M${a.x} ${a.y + (down * NODE.h) / 2} L${b.x} ${b.y - (down * NODE.h) / 2}`, class: look, "data-edge": edge.id, "marker-end": "url(#arrow)",
       }), label];
@@ -350,7 +366,7 @@ function renderBoard() {
     const x2 = b.x + (forward ? -NODE.w / 2 : NODE.w / 2);
     const bend = Math.max(40, Math.abs(x2 - x1) / 2) * (forward ? 1 : -1);
     const label = s("text", { ...middle, x: (x1 + x2) / 2 });
-    label.textContent = edge.verb || edge.label || "";
+    label.textContent = text;
     return [s("path", {
       d: `M${x1} ${a.y} C${x1 + bend} ${a.y} ${x2 - bend} ${b.y} ${x2} ${b.y}`, class: look, "data-edge": edge.id, "marker-end": "url(#arrow)",
     }), label];
@@ -370,19 +386,29 @@ function renderBoard() {
       tabindex: 0, role: "button", "data-key": node.key,
       "aria-label": `${title}, ${subtitle(node)}${troubled.has(node.key) ? ", needs attention" : ""}`,
     },
-    s("rect", { x: x - NODE.w / 2, y: y - NODE.h / 2, width: NODE.w, height: NODE.h, rx: { actor: 29, join: 29, check: 4, effect: 4, process: 4 }[node.item.kind ?? node.type] ?? 13 }), name, note,
+    node.item.kind === "decide" ? s("polygon", { points: decideShape(x, y) }) : s("rect", { x: x - NODE.w / 2, y: y - NODE.h / 2, width: NODE.w, height: NODE.h, rx: { actor: 29, join: 29, check: 4, effect: 4, process: 4 }[node.item.kind ?? node.type] ?? 13 }), name, note,
     isRecord(node) && model.raceGuard(state.design, node.id) ? guardMark(x, y) : "",
     s("circle", { cx: x + NODE.w / 2, cy: y, r: 7, class: "port" }));
     return box;
   });
   board.replaceChildren(s("defs", {}, arrow), ...wires, ...boxes);
-  board.append(...waiting());
+  if (!state.light) board.append(...waiting());
   if (!nodes.length) {
     const hint = s("text", { x: width / 2, y: height / 2, "text-anchor": "middle", class: "board-hint" });
     hint.textContent = "Add a person, a step and a record, then connect them.";
     board.append(hint);
   }
   if (focused) board.querySelector(`[data-key="${CSS.escape(focused)}"]`)?.focus();
+}
+
+const decideShape = (x, y) => [[-NODE.w / 2 - 8, 0], [-NODE.w / 2 + 12, -NODE.h / 2], [NODE.w / 2 - 12, -NODE.h / 2],
+  [NODE.w / 2 + 8, 0], [NODE.w / 2 - 12, NODE.h / 2], [-NODE.w / 2 + 12, NODE.h / 2]].map(([dx, dy]) => `${x + dx},${y + dy}`).join(" ");
+
+// The word on a connection. One out of a decision shows its condition.
+function wireText(edge, from) {
+  const plain = edge.verb && edge.verb !== "uses" ? edge.verb : "";
+  if (from.item?.kind === "decide" && (edge.when || !plain)) return sayCondition(edge).replace(" is at most ", " ≤ ").replace(" is at least ", " ≥ ");
+  return edge.kind === "late" ? `${plain || "too late"} (${edge.wait} blocks)` : edge.verb || edge.label || "";
 }
 
 // A record whose owner checks and changes it in one step.
@@ -522,7 +548,8 @@ function removePart(key) {
 const PACE = { simple: 1700, advanced: 900, expert: 900 };
 const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-const doubled = () => state.double ?? starters(state.design, state.registry).length === 1;
+// Null when the design itself says how many people come.
+const doubled = () => state.double ?? (starters(state.design, state.registry).length === 1 || null);
 
 // Back to the start. Every edit does this, so a run always shows the design as it is now.
 function resetRun() {
@@ -533,6 +560,7 @@ function resetRun() {
   state.replay = null;
   state.parts = null;
   state.asking = false;
+  state.light = null;
   $("ask").hidden = true;
 }
 
@@ -561,7 +589,7 @@ async function answerFor(call) {
   if (!answers(call.component)) return null;
   const { turn } = state;
   if (!state.parts) $("story").textContent = "Getting rholo's interpreter ready…";
-  const parts = await (state.parts ??= startRun(state.design, state.report.files));
+  const parts = await partsOfRun();
   const asks = turn === state.turn && parts.asks(call.component, call.action);
   if (!asks) return null;
   const inputs = asks.length ? await askPerson(call, asks) : {};
@@ -569,6 +597,51 @@ async function answerFor(call) {
   state.asking = true;
   return parts.act({ ...call, person: inRunner(call.person), inputs });
 }
+
+// A new run starts with the ratings people already gave.
+function partsOfRun() {
+  return (state.parts ??= startRun(state.design, state.report.files).then(async (parts) => {
+    const trust = trustOf(state.design, answers);
+    const known = new Set(parts.people.map(({ name }) => name));
+    for (const [person, row] of trust ? Object.entries(state.ratings) : []) {
+      for (const [whom, much] of Object.entries(row)) if (known.has(person) && known.has(whom)) await parts.act(ratingCall(trust, person, whom, much));
+    }
+    return parts;
+  }));
+}
+
+const ratingCall = ({ ratings }, person, whom, much) =>
+  ({ person, component: ratings.component, action: ratings.action, inputs: { [ratings.whom]: whom, [ratings.much]: much } });
+
+let rating = 0; // ratings on their way to the contract
+
+// Shown at once, then replaced by what the contract keeps.
+async function rate(person, whom, much) {
+  const trust = trustOf(state.design, answers);
+  const { turn } = state;
+  const before = state.ratings;
+  state.ratings = { ...before, [person]: { ...before[person], [whom]: much } };
+  renderReviews();
+  rating += 1;
+  let event;
+  try {
+    const parts = await partsOfRun();
+    event = await parts.act(ratingCall(trust, person, whom, much));
+    if (!event.ok) toast(event.reason);
+  } catch (error) {
+    if (turn === state.turn) state.parts = null;
+    toast(error.message);
+  }
+  rating -= 1;
+  if (turn !== state.turn) return;
+  if (!event) state.ratings = before;
+  else if (!rating) state.ratings = event.after[trust.ratings.memory];
+  renderRun();
+}
+
+// Everybody in this run, by their name in the interpreter.
+const present = () => peopleOf(state.design).filter(({ name, actor }) =>
+  actor && (name.endsWith(" 1") || Object.keys(state.run.people).some((person) => inRunner(person) === name)));
 
 // Asks the reader what this person answers. A newer question replaces this one,
 // and then this one is never answered.
@@ -579,7 +652,8 @@ function askPerson(call, asks) {
     const value = state.answers[keyOf(ask)];
     if (ask.type === "yesno" || ask.type === "person") {
       const options = ask.type === "yesno" ? [["yes", "yes"], ["no", "no"]]
-        : peopleOf(state.design).filter(({ name, actor }) => actor && (doubled() || name.endsWith(" 1"))).map(({ name }) => [name, nameOf(name)]);
+        // Whoever is asked comes last, as the least likely answer.
+        : present().sort((a, b) => (a.name === inRunner(call.person)) - (b.name === inRunner(call.person))).map(({ name }) => [name, nameOf(name)]);
       return h("select", {}, options.map(([key, text]) => new Option(text, key, false, key === value)));
     }
     return h("input", { type: ask.type === "number" ? "number" : "text", required: true, step: 1, value: value ?? "",
@@ -608,6 +682,7 @@ function askPerson(call, asks) {
 
 async function advance(chosen) {
   if (state.asking) return;
+  state.light = null;
   const { turn, run } = state;
   // A part may have said no where the replayed order expected yes.
   const replayed = chosen === undefined && state.replay?.length > 0 && Boolean(run.ready[state.replay[0]]);
@@ -628,6 +703,8 @@ async function advance(chosen) {
   if (turn !== state.turn || answer === undefined) return;
   if (answer) state.asking = false;
   if (state.run !== run || run.done) return; // another step came first
+  const { ratings } = (answer && trustOf(state.design, answers)) ?? {};
+  if (ratings?.component === call?.component && ratings) state.ratings = answer.after[ratings.memory];
   if (replayed) state.replay.shift();
   state.run = step(run, index, answer);
   if (state.run.done) {
@@ -700,7 +777,7 @@ function edgePath(id) {
   return $("board").querySelector(`path[data-edge="${CSS.escape(id)}"]`);
 }
 
-const initial = (person) => state.run.people[person].name.split(" ").pop()[0].toUpperCase();
+const initial = (person) => (state.run.people[person]?.name ?? person).split(" ").pop()[0].toUpperCase();
 
 function chip(person, x, y, extra = {}) {
   const letter = s("text", { y: 4, "text-anchor": "middle" });
@@ -744,7 +821,8 @@ function recordNote(id) {
 // What a part remembers, in words: "voters: Ann, Bo".
 function sayMemory(value) {
   if (Array.isArray(value)) return value.map(nameOf).join(", ") || "nobody or nothing";
-  if (value && typeof value === "object") return Object.entries(value).map(([key, count]) => `${nameOf(key)} ${count}`).join(", ") || "nothing";
+  if (value && typeof value === "object") return Object.entries(value).map(([key, item]) =>
+    `${nameOf(key)} ${item && typeof item === "object" ? `(${sayMemory(item)})` : nameOf(item)}`).join(", ") || "nothing";
   return typeof value === "boolean" ? (value ? "yes" : "no") : String(nameOf(value));
 }
 
@@ -757,6 +835,11 @@ function memoryNote(id) {
   return changed.at(-1) ?? null;
 }
 
+function ratingNote(id) {
+  const count = Object.values(state.ratings).flatMap(Object.values).filter(Boolean).length;
+  return count && trustOf(state.design, answers)?.ratings.component === id ? `${count} rating${count === 1 ? "" : "s"}` : null;
+}
+
 function runText() {
   const { run } = state;
   if (run.last || run.outcome === "empty") return story(run, state.search);
@@ -767,8 +850,8 @@ function runText() {
 function renderRun() {
   const { run, playing } = state;
   renderBoard();
-  $("story").textContent = runText();
-  $("story").className = `story ${run.outcome}`;
+  $("story").textContent = state.light?.text ?? runText();
+  $("story").className = `story ${state.light ? (state.light.bad ? "stuck" : "") : run.outcome}`;
   $("play").textContent = playing ? "Pause" : run.done && run.outcome !== "empty" ? "Play again" : run.step ? "Go on" : "Play";
   $("play").disabled = run.outcome === "empty";
   $("step").disabled = playing || run.done;
@@ -779,8 +862,9 @@ function renderRun() {
   $("fair").classList.toggle("primary", !$("fair").hidden);
   $("play").classList.toggle("primary", $("fair").hidden);
   $("order").value = state.order;
-  $("double").checked = doubled();
+  $("double").checked = Boolean(doubled());
   if (state.tab === "run") renderTab();
+  renderReviews();
   updateIssueLinks();
 }
 
@@ -814,6 +898,25 @@ function runTab() {
         run.stuck?.map((line) => h("p", { className: "bad" }, line)))),
   ];
 }
+
+// The app running in "Try the app" lights the graph instead of the pretend run.
+function showLight(light) {
+  if (light) pause();
+  state.light = light;
+  renderRun();
+  if (light?.last) animate({ edge: light.last.edge, person: light.last.name || "app" });
+}
+
+const appView = createAppView($("app"), h, {
+  design: () => state.design,
+  registry: () => state.registry,
+  show: showLight,
+  goTo: (target) => goTo(target),
+  download,
+  copy,
+  saved,
+  link: async (extra, design) => `${await shareLink(JSON.stringify(design))}${extra}`,
+});
 
 // Which parts really answer in a run, and which only say yes.
 function logicNotes() {
@@ -975,10 +1078,15 @@ function stepForm(item) {
     (kind) => edit((design) => { selectedItem(design).kind = kind; }))];
 }
 
-const MODES = { send: "sends to it", read: "looks at it", change: "changes it", recovery: "only if refused", authority: "permission only" };
+const MODES = { send: "sends to it", read: "looks at it", change: "changes it", again: "goes back and repeats", recovery: "only if refused",
+  late: "if it takes too long", undo: "to undo it if called off", authority: "permission only" };
 
 function modeChoice(edge, byId) {
-  const modes = isRecord(byId.get(edge.to)) ? ["read", "change", "recovery", "authority"] : ["send", "recovery", "authority"];
+  const from = byId.get(edge.from);
+  const modes = [
+    ...(edge.from === edge.to ? [] : isRecord(byId.get(edge.to)) ? ["read", "change", "recovery"] : ["send", "again", "recovery", ...(from.type === "actor" ? ["late"] : [])]),
+    "undo", ...(edge.from === edge.to ? [] : ["authority"]),
+  ];
   const mode = modeFor(edge, byId);
   return h("select", { "aria-label": `What the connection from ${edge.from} to ${edge.to} means`,
     onchange: (event) => edit((design) => model.setMode(design, edge.id, event.target.value)),
@@ -989,8 +1097,9 @@ function connections(node) {
   const { edges } = state.design.graph;
   const mine = edges.filter((edge) => edge.from === node.id || edge.to === node.id);
   const byId = new Map(model.nodesOf(state.design, state.registry).map((entry) => [entry.id, entry]));
-  const others = model.nodesOf(state.design, state.registry).filter((other) => other.key !== node.key);
-  const target = h("select", { "aria-label": "Connect to" }, others.map((other) => new Option(labelOf(other), other.key)));
+  // A part can be connected to itself, to undo what it did.
+  const others = model.nodesOf(state.design, state.registry).filter((other) => other.key !== node.key || node.type === "component");
+  const target = h("select", { "aria-label": "Connect to" }, others.map((other) => new Option(other.key === node.key ? "itself, to undo it" : labelOf(other), other.key)));
   // Offer the target's own actions, so the word on the connection can run one.
   const actions = h("datalist", { id: "actions" });
   const offer = () => {
@@ -1013,7 +1122,8 @@ function connections(node) {
       h("span", {}, edge.from === node.id ? ` ${titleOf(edge.to)}` : ""),
       edge.from === node.id && modeChoice(edge, byId),
       h("button", { type: "button", className: "button small ghost", "aria-label": `Remove connection from ${edge.from} to ${edge.to}`,
-        onclick: () => edit((design) => model.disconnect(design, edge.id)) }, "×"))),
+        onclick: () => edit((design) => model.disconnect(design, edge.id)) }, "×"),
+      edge.from === node.id && flowForm(state.design, state.registry, edge, node, h, edit))),
     others.length > 0 && h("div", { className: "connect-row" }, actions, verb, target,
       h("button", { type: "button", className: "button small", onclick: () => join(state.selected, target.value, verb.value) }, "Connect")));
 }
@@ -1024,7 +1134,14 @@ function renderInspector() {
   const editable = node.type !== "shared";
   const body = {
     actor: () => [h("p", { className: "tag-line" }, "Someone who uses the app"),
-      node.item.capabilities.length > 0 && h("p", { className: "panel-note" }, `Can: ${node.item.capabilities.join(", ")}`)],
+      choice("people", "How many people play this part in a run?", String(model.crowdOf(node.item)),
+        Array.from({ length: model.MAX_CROWD }, (_, index) => [String(index + 1), String(index + 1)]),
+        (value) => edit((design) => { selectedItem(design).people = Number(value); })),
+      node.item.capabilities.length > 0 && h("p", { className: "panel-note" }, `Can: ${node.item.capabilities.join(", ")}`),
+      state.design.graph.edges.some((edge) => edge.from === node.id && edge.kind !== "authority") && h("div", { className: "ticks" }, h("label", {}, h("input", {
+        type: "checkbox", checked: starters(state.design, state.registry).includes(node.id),
+        onchange: (event) => edit((design) => { selectedItem(design).begins = event.target.checked; }),
+      }), " Can begin the process"), h("small", {}, "Everybody else waits until the process reaches them."))],
     component: () => componentForm(node.item),
     resource: () => resourceForm(node.item),
     vertex: () => stepForm(node.item),
@@ -1139,18 +1256,21 @@ function testsTab() {
 }
 
 function codeTab() {
-  const { files, written } = contracts();
+  const { files: starting, written } = contracts();
   const own = new Set(written.values());
+  const whole = `${state.design.app.slug || "app"}.rho`;
+  const files = problemsOfApp(state.design, state.registry).length ? starting : { [whole]: rholangOfApp(state.design, state.registry), ...starting };
   const names = Object.keys(files);
-  if (state.report.contractsError) {
+  if (state.report.contractsError && !files[whole]) {
     return [h("p", { className: "notice" }, `rhobuilder cannot generate contracts for this design: ${state.report.contractsError}`)];
   }
   if (!names.length) return [h("p", { className: "muted" }, "The Rholang appears here once the design passes the check.")];
   if (!files[state.file]) state.file = names.find((name) => name.endsWith(".rho"));
   return [
-    h("p", { className: "panel-note" }, state.design.app.slug === WORKED_EXAMPLE
+    files[whole] && h("p", { className: "panel-note" }, `${whole} is the whole drawing as one app. It is what “Try the app” runs.`),
+    names.length > 1 && h("p", { className: "panel-note" }, state.design.app.slug === WORKED_EXAMPLE
       ? "These are the general patterns. For this example the rhobuilder command uses its own hand-written contracts instead."
-      : "Starting code, the same files the rhobuilder command writes. New parts without logic are still empty. Nothing here has been deployed."),
+      : "The other files are starting code, the same as the rhobuilder command writes. New parts without logic are still empty. Nothing here has been deployed."),
     own.size > 0 && h("p", { className: "panel-note" }, `Written from what you said the part does: ${[...own].map((name) => name.split("/").pop()).join(", ")}.`),
     h("div", { className: "code-view" },
       h("div", { className: "file-list" }, names.map((name) => h("button", {
@@ -1211,11 +1331,20 @@ function updateIssueLinks() {
   for (const id of ["add-issue", "footer-add-issue"]) $(id).href = issueUrl();
 }
 
-// The sample people have looked at the booking example, so only it shows them.
+// Whose word counts for you: the sample people who looked at the booking
+// example, or everybody in a design that has a part for ratings.
 function renderReviews() {
   const example = ["faulty-booking", "safe-booking"].includes(state.design.studio.id);
-  $("trust").hidden = !example;
-  if (example) renderTrust(state.level, model.raceGuard(state.design, "slot") ? "safe" : "faulty");
+  const trust = trustOf(state.design, answers);
+  $("trust").hidden = !example && !trust;
+  if (example) renderReviewers(state.level, model.raceGuard(state.design, "slot") ? "safe" : "faulty");
+  else if (trust) {
+    const { votes } = trust;
+    renderPeople(state.level, {
+      people: present().map(({ name }) => ({ id: name, name: nameOf(name) })),
+      votes: votes && (answersOf(votes.component).at(-1)?.after[votes.memory] ?? {}), ratings: state.ratings, rate,
+    });
+  }
 }
 
 function renderKinds() {
@@ -1233,10 +1362,10 @@ function render() {
   pointer.redraw = false;
   renderTitle();
   renderRun();
+  appView.render();
   renderInspector();
   renderTabs();
   renderTab();
-  renderReviews();
 }
 
 // ── Levels: what is shown, never what is allowed ───────────────────────────
@@ -1265,10 +1394,12 @@ function renderLevel() {
 // ── Start ──────────────────────────────────────────────────────────────────
 
 const EXAMPLES = {
+  purchase: ["Purchase approval: decide, wait, undo", "./data/purchase.json"],
   faulty: ["Two guests, one seat", "./data/faulty-booking.json"],
   safe: ["Two guests, one owner", "./data/safe-booking.json"],
   ticket: ["Ticket sale: two things at once", "./data/ticket-sale.json"],
-  voting: ["Village vote: a part that answers", "./data/voting.json"],
+  voting: ["Group or organization vote, with trust", "./data/voting.json"],
+  trust: ["FreeTrust: people, groups, organizations", "./data/trust.json"],
 };
 
 function startBlank() {
@@ -1295,7 +1426,12 @@ function setUpButtons(examples) {
   $("add-actor").onclick = () => add((design) => model.addActor(design));
   $("add-step").onclick = () => add((design) => model.addStep(design));
   $("add-join").onclick = () => add((design) => model.addStep(design, "join"));
+  for (const kind of ["decide", "first", "stop"]) $(`add-${kind}`).onclick = () => add((design) => model.addStep(design, kind));
   $("add-resource").onclick = () => add((design) => model.addResource(design));
+  $("add-trust").onclick = () => add((design) => {
+    const { ratings } = trustOf(design, (id) => logicOf(design, id)) ?? {};
+    return ratings ? `component:${ratings.component}` : addTrust(design);
+  });
   $("add-new").onclick = () => add((design) => model.addNew(design));
   $("block-search").oninput = (event) => { state.query = event.target.value; renderBlocks(); };
   $("play").onclick = play;
@@ -1365,10 +1501,13 @@ async function start() {
   const openLink = async () => {
     if (!window.location.hash.startsWith("#design=")) return;
     const { hash, pathname, search } = window.location;
+    const end = hash.includes("&") ? hash.indexOf("&") : hash.length;
     window.history.replaceState(null, "", pathname + search);
     try {
       // The saved draft is left alone until this design is edited.
-      replaceDesign(await readLink(hash), "Opened the design in this link.");
+      const design = await readLink(hash.slice(0, end));
+      replaceDesign(design, "Opened the design in this link.");
+      if (end < hash.length) await appView.open(hash.slice(end + 1));
     } catch (error) {
       toast(`That link could not be opened. ${error.message}`);
     }
@@ -1378,6 +1517,7 @@ async function start() {
 }
 
 renderLevel();
+setUpHelp();
 start().catch((error) => {
   $("story").textContent = `The page could not start: ${error.message}`;
 });

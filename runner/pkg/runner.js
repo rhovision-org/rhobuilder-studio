@@ -70,8 +70,108 @@ export class Runner {
         const ret = wasm.runner_deploy(this.__wbg_ptr, ptr0, len0, ptr1, len1);
         return ret;
     }
+    /**
+     * The block a contract sees from now on (`rho:block:data`). Time does not
+     * pass by itself here, so whoever holds the world says how late it is.
+     * @param {number} number
+     */
+    set_block(number) {
+        wasm.runner_set_block(this.__wbg_ptr, number);
+    }
 }
 if (Symbol.dispose) Runner.prototype[Symbol.dispose] = Runner.prototype.free;
+
+/**
+ * The address the holder of this secret key (64 hex digits) has.
+ * @param {string} secret
+ * @returns {string}
+ */
+export function address_of(secret) {
+    let deferred3_0;
+    let deferred3_1;
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+        const ptr0 = passStringToWasm0(secret, wasm.__wbindgen_export4, wasm.__wbindgen_export5);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.address_of(retptr, ptr0, len0);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+        var ptr2 = r0;
+        var len2 = r1;
+        if (r3) {
+            ptr2 = 0; len2 = 0;
+            throw takeFromExternrefTable0(r2);
+        }
+        deferred3_0 = ptr2;
+        deferred3_1 = len2;
+        return getStringFromWasm0(ptr2, len2);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        wasm.__wbindgen_export6(deferred3_0, deferred3_1, 1);
+    }
+}
+
+/**
+ * Sign a deploy for one chain, named by the hash of its first block, so that
+ * the signature is worth nothing on any other. Returns the body of
+ * `POST /api/deploy` as JSON. Numbers are `f64` because that is what a page has.
+ * @param {string} secret
+ * @param {string} term
+ * @param {string} shard
+ * @param {string} genesis
+ * @param {number} timestamp
+ * @param {number} phlo_limit
+ * @param {number} phlo_price
+ * @param {number} after_block
+ * @returns {string}
+ */
+export function sign_deploy(secret, term, shard, genesis, timestamp, phlo_limit, phlo_price, after_block) {
+    let deferred10_0;
+    let deferred10_1;
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+        const val5 = +timestamp;
+        const val6 = +phlo_limit;
+        const val7 = +phlo_price;
+        const val8 = +after_block;
+        let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3;
+        try {
+            ptr0 = passStringToWasm0(secret, wasm.__wbindgen_export4, wasm.__wbindgen_export5);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passStringToWasm0(term, wasm.__wbindgen_export4, wasm.__wbindgen_export5);
+            len1 = WASM_VECTOR_LEN;
+            ptr2 = passStringToWasm0(shard, wasm.__wbindgen_export4, wasm.__wbindgen_export5);
+            len2 = WASM_VECTOR_LEN;
+            ptr3 = passStringToWasm0(genesis, wasm.__wbindgen_export4, wasm.__wbindgen_export5);
+            len3 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr3) { wasm.__wbindgen_export6(ptr3, len3 * 1, 1); }
+            if (ptr2) { wasm.__wbindgen_export6(ptr2, len2 * 1, 1); }
+            if (ptr1) { wasm.__wbindgen_export6(ptr1, len1 * 1, 1); }
+            if (ptr0) { wasm.__wbindgen_export6(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        wasm.sign_deploy(retptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, val5, val6, val7, val8);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+        var ptr9 = r0;
+        var len9 = r1;
+        if (r3) {
+            ptr9 = 0; len9 = 0;
+            throw takeFromExternrefTable0(r2);
+        }
+        deferred10_0 = ptr9;
+        deferred10_1 = len9;
+        return getStringFromWasm0(ptr9, len9);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        wasm.__wbindgen_export6(deferred10_0, deferred10_1, 1);
+    }
+}
 function __wbg_get_imports() {
     const import0 = {
         __proto__: null,
@@ -104,7 +204,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_9518(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_9715(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -151,8 +251,8 @@ function __wbg_get_imports() {
             return ret;
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 788, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_9513);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 792, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_9710);
             return ret;
         },
         __wbindgen_generic_0000000000000002: function(arg0, arg1) {
@@ -175,14 +275,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_9518(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_9518(arg0, arg1, arg2, arg3);
+function __wasm_bindgen_func_elem_9715(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_9715(arg0, arg1, arg2, arg3);
 }
 
-function __wasm_bindgen_func_elem_9513(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_9710(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
-        wasm.__wasm_bindgen_func_elem_9513(retptr, arg0, arg1, arg2);
+        wasm.__wasm_bindgen_func_elem_9710(retptr, arg0, arg1, arg2);
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {

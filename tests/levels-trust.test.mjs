@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { LEVELS, chooseLevel } from "../src/levels.js";
 import {
-  PEOPLE, SAMPLE_RATINGS, YOU, parseChoices, trustLevels, trustedThrough, weighReviews,
+  PEOPLE, SAMPLE_RATINGS, YOU, parseChoices, readVotes, trustLevels, trustedThrough, weighReviews,
 } from "../src/trust.js";
 
 
@@ -45,4 +45,11 @@ test("saved trust choices are validated", () => {
   assert.deepEqual(parseChoices('{"maya":4,"theo":9,"kofi":"2","__proto__":3,"eve":1}'), { maya: 4 });
   assert.deepEqual(parseChoices("not json"), {});
   assert.deepEqual(parseChoices(null), {});
+});
+
+test("the vote counts one each, and trust only weighs what the viewer's own people chose", () => {
+  const votes = { a: "park", b: "pool", c: "pool", group: "park" };
+  const ratings = { a: { group: 4 }, group: { b: 1 } };
+  assert.deepEqual(readVotes(votes, trustLevels(ratings, ["a"]), "a"), { plain: [["park", 2], ["pool", 2]], trusted: [["park", 4], ["pool", 1]] });
+  assert.deepEqual(readVotes(votes, trustLevels(ratings, ["c"]), "c"), { plain: [["park", 2], ["pool", 2]], trusted: [] });
 });
