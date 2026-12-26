@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    # Also run daily, so drift from rhobuilder shows up on main even when
+    # nobody is pushing to Visual RhoBuilder.
+    - cron: "41 6 * * *"
 
 permissions:
   contents: read
@@ -18,7 +22,7 @@ jobs:
           node-version: 24
       - name: Build static demo
         run: npm run build
-      - name: Test the model and vendored data
+      - name: Test the model, vendored data and the upstream tether
         run: npm test
       - name: Check static app syntax
         run: |
@@ -29,6 +33,20 @@ jobs:
           node --check src/network.js
           node --check src/flow-form.js
           node --check src/trust-view.js
+          node --check scripts/upstream.mjs
+
+  rhobuilder-alignment:
+    # Vendored files are true copies of rhobuilder at the pin, and rhobuilder main
+    # has not since changed any of them. The pre-push hook only warns about the
+    # second; here it is red until the upstream-sync PR merges.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check alignment with rhovision-org/rhobuilder
+        run: node scripts/upstream.mjs check
 
   # The committed engine must behave like rhobuilder at the pinned commit, and
   # so must one built from the source in engine/.

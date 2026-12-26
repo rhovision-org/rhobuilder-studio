@@ -240,6 +240,19 @@ The words are in `src/help-topics.js`; change them when a button or what it does
    Press **Try every order** and it is found and played back.
 5. Press **Make your own**, connect a person to a part and a part to a record, and press **Play**.
 
+## Staying in step with rhobuilder
+
+Visual RhoBuilder is pinned to [rhovision-org/rhobuilder](https://github.com/rhovision-org/rhobuilder) and kept
+there automatically: a daily workflow opens a sync PR when rhobuilder changes a file Visual RhoBuilder
+consumes, and CI shows red until that PR merges. The pre-push hook refuses hand-edited copies and failing
+tests, and only warns when rhobuilder has moved on. The commands and rules are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+```sh
+npm run preview            # build, test, serve http://localhost:8080/
+npm run upstream:status    # how far rhobuilder has moved since our pin
+npm run check              # vendored files + build + tests; run before every push
+```
+
 ## Alice and Bob’s ride
 
 Open **Ride commitment recovery** from the Visual RhoBuilder header to follow six linked records across the Playground and Testnet model owners. Drop Bob’s confirmation reply, reload the page, and inspect the original receipt before recording fulfillment. The browser uses IndexedDB. A separate loopback test exercises process loss, disk persistence and concurrent retries with two HTTP owners.
@@ -350,8 +363,9 @@ data/safe-booking.json      example: one owner decides
 data/ticket-sale.json       example: parallel, join, refund
 data/voting.json, trust.json examples: a vote with trust, and trust alone
 data/SOURCES.json           provenance and hashes
-tests/                      data, model and process tests
+tests/                      data, model, process and upstream-tether tests
 scripts/build.mjs           static artifact builder and build manifest
+scripts/upstream.mjs        rhobuilder pin: status, alignment check, sync
 scripts/pages-publish.sh    publishes the demo and PR previews to gh-pages
 docs/demo.png               demo screenshot
 dist/                       generated deployment artifact (gitignored)

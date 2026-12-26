@@ -8,22 +8,25 @@ Read it before changing anything.
 ## Who owns what
 
 - **Pat (`@PatrickMockridge`)** leads rhovision-org/rhobuilder. Visual RhoBuilder follows rhobuilder and never
-  leads it. Pat approves anything that might touch rhobuilder, plus any change to the tether.
+  leads it. Pat does not review changes here, and work here does not wait for him.
 - **Peter (`@peteratomic`)** owns the UI (`index.html`, `styles.css`, `src/app.js`, `docs/demo.png`)
   together with Jim. He is not reviewing until after the formal testnet release; until then Jim reviews UI changes.
-- **Jim (`@jimscarver`)** owns the rest: the model, the data and the tech/math.
+- **Jim (`@jimscarver`)** owns the rest: the model, the data and the tech/math. Jim approves
+  changes in this repository, including the tether.
 
 ## Rules for agents
 
 1. Never commit to, push to, or open a PR on `rhovision-org/rhobuilder`. If Visual RhoBuilder needs something
-   there, open an issue for Pat with a concrete test, and label the Visual RhoBuilder PR `touches-rhobuilder`.
+   there, open an issue for Pat with a concrete test, and carry on without waiting for it. Mark the
+   Visual RhoBuilder PR with the `touches-rhobuilder` label; it is only a marker.
 2. Never hand-edit `data/primitives.json`, `data/booking.json` or `data/SOURCES.json`. Use
    `npm run upstream:sync`.
-3. Run `npm run check` before every push and report its result. If it fails on alignment, sync, or
-   say that the open upstream-sync PR has to merge first. Don't work around it.
+3. Run `npm run check` before every push and report its result. It fails on hand-edited
+   vendored files, a broken build or failing tests; don't work around those. If it warns that
+   rhobuilder has moved on, report the warning and push anyway: the upstream-sync PR brings that in.
 4. Don't weaken the tether to get a green check. The tether is `scripts/upstream.mjs`, `.githooks/`,
-   the `upstream-sync` and `rhobuilder-review` workflows, and `CODEOWNERS`. Changes there need Pat's
-   approval.
+   the `upstream-sync` workflow, the `rhobuilder-alignment` job and `CODEOWNERS`. Changes there need
+   Jim's approval.
 5. Keep the "Model trace only — not Rholo execution evidence" boundary. Visual RhoBuilder never claims
    execution, proof or deployment.
 6. Open every PR from a branch of this repository, never a fork, so it gets a live preview at

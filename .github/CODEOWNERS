@@ -1,0 +1,9 @@
+# Default owner.
+* @jimscarver
+
+# The UI. Peter (@peteratomic) is off reviews for now, at Jim's request.
+# Add him back to these four lines after the formal testnet release.
+/index.html     @jimscarver
+/styles.css     @jimscarver
+/src/app.js     @jimscarver
+/docs/demo.png  @jimscarver
