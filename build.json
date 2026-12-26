@@ -1,8 +1,8 @@
 {
   "name": "visual-rhobuilder",
   "version": "0.1.0",
-  "commit": "16837a886ce442f922e949ffbd2536b0453bbb11",
-  "builtAt": "2026-12-26T10:56:24.577Z",
+  "commit": "0ad6196bd88a65bf549f9f5fb1fb7cb7e394bfd1",
+  "builtAt": "2026-12-26T11:04:42.368Z",
   "entry": "index.html",
   "files": [
     {
@@ -152,8 +152,8 @@
     },
     {
       "path": "src/app.js",
-      "bytes": 71222,
-      "sha256": "05d6eb557ec9de30d13e4cd71f5b1dd723dbe3cdaaaf5d9b54024cd5f51f4532"
+      "bytes": 71307,
+      "sha256": "0af3b7a78f290d18d34a71825b58610661c7a90df65636d7f16209250d8d8cad"
     },
     {
       "path": "src/cooperation-app.js",
@@ -182,13 +182,13 @@
     },
     {
       "path": "src/help-topics.js",
-      "bytes": 12887,
-      "sha256": "d1fda3d92b22c132c0d040b2cf8fc7a476c5fe3b17839cc9722f291ec4dce652"
+      "bytes": 15215,
+      "sha256": "efdad4c2e1e94175a38777ee58caa1ebf3f28f16854fdbb6491b64ee1df02db1"
     },
     {
       "path": "src/help.js",
-      "bytes": 5881,
-      "sha256": "a12bc5a0111f346b92d21d3b14b8ef00d6b2171373afd4d19f1c3ace8562d9d9"
+      "bytes": 5919,
+      "sha256": "0165f740dca7f22647589773d4127983d04a3c79b5b29d1bd6ab1a6c1cae1eba"
     },
     {
       "path": "src/levels.js",
