@@ -104,7 +104,7 @@ jobs:
               tail -n 40 "$RUNNER_TEMP/checks.log"
               echo '```'
               echo
-              echo "Adapt Visual RhoBuilder on this branch. If the fix needs a change in rhobuilder itself, open an issue there for Pat rather than a PR, and label this PR \`touches-rhobuilder\`."
+              echo "Adapt Visual RhoBuilder on this branch. If the fix needs a change in rhobuilder itself, open an issue there for Pat rather than a PR, and mark this PR with the \`touches-rhobuilder\` label. Visual RhoBuilder work does not wait for it."
             fi
             echo
             echo "_Opened by the \`upstream-sync\` workflow. Merging it is what keeps the \`rhobuilder-alignment\` check green on other PRs._"

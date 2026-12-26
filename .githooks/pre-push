@@ -1,9 +1,10 @@
 #!/bin/sh
-# Visual RhoBuilder pre-push gate: refuse to push anything that is out of step with
-# rhobuilder or that does not build and test. Installed by `npm run hooks:install`
+# Visual RhoBuilder pre-push gate: refuse to push hand-edited vendored files or
+# anything that does not build and test. If rhobuilder has moved on, it only warns:
+# the upstream-sync PR brings that in. Installed by `npm run hooks:install`
 # (or automatically by `npm install` / a Claude Code session start).
-# Bypass only knowingly: `git push --no-verify` (CI runs the same gate).
+# Bypass only knowingly: `git push --no-verify` (CI runs these checks too).
 set -e
 cd "$(git rev-parse --show-toplevel)"
-echo "pre-push: checking alignment with rhobuilder, build and tests (npm run check)..."
+echo "pre-push: checking vendored files, build and tests (npm run check)..."
 npm run --silent check

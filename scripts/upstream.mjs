@@ -11,6 +11,8 @@
 //              - the recorded copy is not what rhobuilder had at the pinned commit
 //              - rhobuilder has since changed a file Visual RhoBuilder consumes (drift)
 //            Upstream commits that touch nothing Visual RhoBuilder consumes are not drift.
+//            With --allow-drift (`npm run check` and the pre-push hook), drift and an
+//            unreachable rhobuilder are warnings; the other two still fail.
 //   sync     copy the consumed files from rhobuilder (default: main) into data/
 //            and re-pin. Touches only this working tree.
 //
@@ -22,6 +24,7 @@
 //   --upstream-dir <path>   use an existing rhobuilder checkout instead of the
 //                           cache (also RHOBUILDER_DIR); no fetch is done
 //   --offline               check only: skip every upstream comparison
+//   --allow-drift           check only: warn about drift instead of failing
 //   --bump                  sync: re-pin even when no consumed file changed
 //   --summary-file <path>   sync: write a Markdown summary (used for the PR body)
 //   --root <path>           Visual RhoBuilder root (default: this repository; for tests)
@@ -35,7 +38,7 @@ import { fileURLToPath } from "node:url";
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 export function parseArgs(argv) {
-  const opts = { command: "status", ref: null, upstreamDir: process.env.RHOBUILDER_DIR || null, offline: false, bump: false, summaryFile: null, root: DEFAULT_ROOT };
+  const opts = { command: "status", ref: null, upstreamDir: process.env.RHOBUILDER_DIR || null, offline: false, allowDrift: false, bump: false, summaryFile: null, root: DEFAULT_ROOT };
   const rest = [...argv];
   if (rest[0] && !rest[0].startsWith("--")) opts.command = rest.shift();
   while (rest.length) {
@@ -48,6 +51,7 @@ export function parseArgs(argv) {
     if (flag === "--ref") opts.ref = value();
     else if (flag === "--upstream-dir") opts.upstreamDir = value();
     else if (flag === "--offline") opts.offline = true;
+    else if (flag === "--allow-drift") opts.allowDrift = true;
     else if (flag === "--bump") opts.bump = true;
     else if (flag === "--summary-file") opts.summaryFile = value();
     else if (flag === "--root") opts.root = path.resolve(value());
@@ -150,8 +154,19 @@ export function inspect(opts) {
   return report;
 }
 
-// Problems that must stop a push or a merge.
-export function problems(report) {
+// rhobuilder has moved on from a file we consume: a message, or null.
+export function drift(report) {
+  const u = report.upstream;
+  if (!u?.pinKnown) return null;
+  const drifted = report.files.filter((f) => f.atHead !== f.recorded);
+  if (!drifted.length) return null;
+  const names = drifted.map((f) => (f.atHead ? f.upstreamPath : `${f.upstreamPath} (removed upstream)`)).join(", ");
+  return `rhobuilder ${u.ref} (${short(u.head)}) has changed what Visual RhoBuilder consumes: ${names}. Run \`npm run upstream:sync\`, then \`npm run check\`, and commit the result (or merge the open upstream-sync PR).`;
+}
+
+// Everything that makes the strict check fail. With allowDrift, only what is
+// wrong with our own copies.
+export function problems(report, { allowDrift = false } = {}) {
   const out = [];
   for (const f of report.files) {
     if (f.local === null) out.push(`data/${f.name} is missing`);
@@ -166,11 +181,8 @@ export function problems(report) {
   for (const f of report.files) {
     if (f.atPin !== f.recorded) out.push(`data/${f.name} is not what rhobuilder had at the pinned commit ${short(report.pin)} (${f.upstreamPath}).`);
   }
-  const drifted = report.files.filter((f) => f.atHead !== f.recorded);
-  if (drifted.length) {
-    const names = drifted.map((f) => (f.atHead ? f.upstreamPath : `${f.upstreamPath} (removed upstream)`)).join(", ");
-    out.push(`rhobuilder ${u.ref} (${short(u.head)}) has changed what Visual RhoBuilder consumes: ${names}. Run \`npm run upstream:sync\`, then \`npm run check\`, and commit the result (or merge the open upstream-sync PR).`);
-  }
+  const drifted = allowDrift ? null : drift(report);
+  if (drifted) out.push(drifted);
   return out;
 }
 
@@ -204,7 +216,7 @@ export function sync(opts, log = console.log) {
   const local = report.files.filter((f) => f.local !== f.recorded);
   if (local.length) throw new Error(`refusing to sync over hand-edited files: ${local.map((f) => `data/${f.name}`).join(", ")}. Restore them with \`git checkout -- data/\` first.`);
   const missing = report.files.filter((f) => !f.headBytes);
-  if (missing.length) throw new Error(`rhobuilder ${report.upstream.ref} no longer has ${missing.map((f) => f.upstreamPath).join(", ")}; this needs a human decision (and Pat).`);
+  if (missing.length) throw new Error(`rhobuilder ${report.upstream.ref} no longer has ${missing.map((f) => f.upstreamPath).join(", ")}; this needs a human decision.`);
 
   const changed = report.files.filter((f) => f.atHead !== f.recorded);
   const u = report.upstream;
@@ -261,14 +273,32 @@ export function main(argv = process.argv.slice(2)) {
       sync(opts);
       return 0;
     }
-    const report = inspect(opts);
+    let report;
+    let unreachable = false;
+    try {
+      report = inspect(opts);
+    } catch (error) {
+      if (opts.command !== "check" || !opts.allowDrift || opts.offline) throw error;
+      report = inspect({ ...opts, offline: true });
+      unreachable = true;
+      console.error(`upstream: ${String(error.stderr || error.message).trim()}`);
+    }
     printStatus(report);
     if (opts.command === "status") return 0;
-    const found = problems(report);
+    const found = problems(report, opts);
     if (found.length) {
       console.error("\nupstream check FAILED — Visual RhoBuilder is not aligned with rhobuilder:");
       for (const p of found) console.error(`  - ${p}`);
       return 1;
+    }
+    if (unreachable) {
+      console.error("\nupstream check WARNING: could not reach rhobuilder; only the local copies were checked. CI compares them with rhobuilder.");
+      return 0;
+    }
+    const drifted = opts.allowDrift ? drift(report) : null;
+    if (drifted) {
+      console.error(`\nupstream check WARNING (this does not stop a push): ${drifted}`);
+      return 0;
     }
     console.log(opts.offline ? "\nupstream check: local copies intact (upstream not compared, --offline)." : "\nupstream check: aligned with rhobuilder.");
     return 0;
@@ -279,7 +309,7 @@ export function main(argv = process.argv.slice(2)) {
       console.error("upstream: status unavailable (no network?); continuing.");
       return 0;
     }
-    if (opts.command === "check" && !opts.offline) console.error("upstream: could not reach rhobuilder. CI runs this check too; to push without the network use `npm run upstream:check -- --offline` (or `git push --no-verify`).");
+    if (opts.command === "check" && !opts.offline) console.error("upstream: could not reach rhobuilder. CI runs this check too; to check the local copies only, use `npm run upstream:check -- --offline`.");
     return 1;
   }
 }

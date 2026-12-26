@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { inspect, problems, sync, parseArgs } from "../scripts/upstream.mjs";
+import { drift, inspect, main, problems, sync, parseArgs } from "../scripts/upstream.mjs";
 
 const env = { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.invalid", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.invalid" };
 const git = (dir, ...args) => execFileSync("git", ["-C", dir, ...args], { env, encoding: "utf8" }).trim();
@@ -79,6 +79,22 @@ test("a consumed file changed upstream is drift, and sync repairs it", () => {
   assert.equal(sources.upstream.commit, head);
   assert.match(fs.readFileSync(summaryFile, "utf8"), /booking v2/);
   assert.deepEqual(problems(inspect(opts())), []);
+});
+
+test("--allow-drift passes on drift or an unreachable rhobuilder, not on a hand edit", () => {
+  const { upstream, studio, opts } = fixture();
+  const check = (dir, ...flags) => main(["check", "--upstream-dir", dir, "--root", studio, ...flags]);
+  commit(upstream, { "registry/primitives.json": '{"v":2}\n' }, "registry v2");
+  assert.match(drift(inspect(opts())), /registry\/primitives\.json/);
+  assert.equal(check(upstream), 1);
+  assert.equal(check(upstream, "--allow-drift"), 0);
+  const gone = path.join(studio, "no-such-checkout");
+  assert.equal(check(gone), 1);
+  assert.equal(check(gone, "--allow-drift"), 0);
+
+  fs.writeFileSync(path.join(studio, "data/primitives.json"), '{"v":"edited"}\n');
+  assert.equal(check(upstream, "--allow-drift"), 1);
+  assert.equal(check(gone, "--allow-drift"), 1);
 });
 
 test("a hand-edited vendored file fails the check and blocks sync", () => {

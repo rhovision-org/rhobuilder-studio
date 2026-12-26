@@ -7,12 +7,13 @@ Claude Code (cloud or CLI), DeepSeek CLI or any other agent.
 
 ## Who owns what
 
-- **Pat (`@PatrickMockridge`)**: rhobuilder, and approval of anything in Visual RhoBuilder that might touch it
-  or that changes the tether.
+- **Pat (`@PatrickMockridge`)**: leads rhobuilder. He does not review changes here, and work here does not
+  wait for him.
 - **Peter (`@peteratomic`)**: the UI (`index.html`, `styles.css`, `src/app.js`, `docs/demo.png`),
   co-owned with Jim. Peter is off reviews until after the formal testnet release, so Jim approves UI
   changes until then.
-- **Jim (`@jimscarver`)**: everything else (model, data, tech/math).
+- **Jim (`@jimscarver`)**: everything else (model, data, tech/math). Jim approves changes in this
+  repository, including the tether.
 
 `.github/CODEOWNERS` encodes this. Agent instructions are in [AGENTS.md](AGENTS.md), which
 DeepSeek CLI reads directly and Claude Code reads through `CLAUDE.md`.
@@ -22,19 +23,19 @@ DeepSeek CLI reads directly and Claude Code reads through `CLAUDE.md`.
 1. **Never modify rhobuilder from here.** No commits, branches, PRs or pushes to
    `rhovision-org/rhobuilder` as part of Visual RhoBuilder work. If Visual RhoBuilder needs something from rhobuilder,
    open an *issue* there describing the need with a concrete test, and let Pat decide.
+   Work here does not wait for the answer.
 2. **Vendored files change only through the sync.** `data/primitives.json` and `data/booking.json`
    are byte-for-byte copies of rhobuilder, recorded with their SHA-256 and the upstream commit in
    `data/SOURCES.json`. Never hand-edit them; run `npm run upstream:sync`. (Hand edits fail
    `npm run check`.)
-3. **Be aligned before you push.** `npm run check` must pass before any push: it confirms Visual RhoBuilder
-   matches rhobuilder `main` on every file Visual RhoBuilder consumes, then builds and tests. The pre-push hook
-   runs it for you; CI runs it again on every PR.
-4. **Pat is involved in anything that might touch rhobuilder.** Label the PR
-   **`touches-rhobuilder`** if it depends on, assumes or proposes a change in rhobuilder, or
+3. **Check before you push.** `npm run check` must pass before any push: it confirms the vendored files
+   are what rhobuilder had at the pinned commit, then builds and tests. If rhobuilder `main` has since
+   changed one of them, or can't be reached, it warns and passes. The pre-push hook runs it for you.
+4. **Mark what concerns rhobuilder.** Label the PR **`touches-rhobuilder`** if it depends on, assumes or proposes a change in rhobuilder, or
    changes the shape of a seam Visual RhoBuilder consumes (registry, `rhobuilder.design/v1`, CLI output).
-   That label — and any change to the tether itself (`scripts/upstream.mjs`, `.githooks/`,
-   the sync/review workflows, `CODEOWNERS`) — makes the `rhobuilder-review` check require Pat's
-   approval. Routine sync PRs don't need him: they only copy his files.
+   The label is only a marker, for coordinating with Pat later; it blocks nothing. Changes to the
+   tether itself (`scripts/upstream.mjs`, `.githooks/`, the `upstream-sync` workflow, the
+   `rhobuilder-alignment` job, `CODEOWNERS`) need Jim's approval.
 5. **Model, not evidence.** Keep the "Model trace only — not Rholo execution evidence" boundary;
    Visual RhoBuilder never claims execution, proof or deployment.
 
@@ -56,7 +57,7 @@ npm run preview            # shows upstream status, builds, tests, serves http:/
 Edit, refresh, repeat. When it looks right:
 
 ```sh
-npm run check              # alignment + build + tests (the same gate as pre-push and CI)
+npm run check              # vendored files + build + tests (what the pre-push hook runs)
 git push
 ```
 
@@ -83,6 +84,7 @@ node scripts/upstream.mjs sync --upstream-dir ../rhobuilder   # uses that checko
   opens as a draft with the log, ready for an adaptation.
 - **On every PR and daily on `main`**, the `rhobuilder-alignment` check fails if rhobuilder has
   changed a file Visual RhoBuilder consumes and Visual RhoBuilder hasn't synced yet. Merging the sync PR turns it green.
+  The pre-push hook only warns about this, so it never stops a push.
   Upstream commits that touch nothing Visual RhoBuilder consumes are not drift.
 - The sync reads rhobuilder only, through a cache in `.upstream/` (gitignored).
 - **The engine has its own pin, which the sync does not move.** `engine/Cargo.toml` names the rhobuilder
@@ -93,8 +95,8 @@ node scripts/upstream.mjs sync --upstream-dir ../rhobuilder   # uses that checko
 
 ## Without the network
 
-`npm run upstream:check -- --offline` checks the local copies only. `git push --no-verify` skips
-the hook; CI will still run the full gate.
+If rhobuilder can't be reached, `npm run check` warns and checks the local copies only.
+`npm run upstream:check -- --offline` does just that check. CI still compares with rhobuilder.
 
 ## Pull requests
 

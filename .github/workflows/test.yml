@@ -36,8 +36,9 @@ jobs:
           node --check scripts/upstream.mjs
 
   rhobuilder-alignment:
-    # The same gate as the pre-push hook: vendored files are true copies of
-    # rhobuilder at the pin, and rhobuilder main has not since changed any of them.
+    # Vendored files are true copies of rhobuilder at the pin, and rhobuilder main
+    # has not since changed any of them. The pre-push hook only warns about the
+    # second; here it is red until the upstream-sync PR merges.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
