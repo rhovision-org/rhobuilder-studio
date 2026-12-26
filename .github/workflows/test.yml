@@ -25,6 +25,8 @@ jobs:
           node --check src/app.js
           node --check src/process.js
           node --check src/app-view.js
+          node --check src/app-net.js
+          node --check src/network.js
           node --check src/flow-form.js
           node --check src/trust-view.js
 
@@ -75,7 +77,7 @@ jobs:
       - name: Rebuild the interpreter
         run: scripts/build-runner.sh
       - name: Run the logic tests on it
-        run: node --test tests/logic.test.mjs tests/app-contract.test.mjs
+        run: node --test tests/logic.test.mjs tests/app-contract.test.mjs tests/network.test.mjs
 
   formal-model:
     runs-on: ubuntu-latest
