@@ -52,7 +52,7 @@ function showMe(selector, answer) {
   if (level) switchTo(level);
   unmark();
   if (!target.getClientRects().length) {
-    answer.textContent = selector === "#trust" ? "This is there when a seat example is open." : "This is not there right now. It appears when it is needed.";
+    answer.textContent = selector.startsWith("#trust") ? "This is there in the seat examples, and in any drawing with trust in it." : "This is not there right now. It appears when it is needed.";
     return;
   }
   answer.textContent = level ? `Switched to ${labelOf(level)}.` : "";

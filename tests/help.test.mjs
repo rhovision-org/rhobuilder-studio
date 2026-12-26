@@ -27,7 +27,7 @@ test("Show me points at something that is on the page", () => {
 });
 
 test("every name in bold is really written on the page", () => {
-  const sources = page + ["app", "app-view", "design-model", "flow-form", "levels"].map((name) => read(`src/${name}.js`)).join("");
+  const sources = page + ["app", "app-view", "design-model", "flow-form", "levels", "trust-view"].map((name) => read(`src/${name}.js`)).join("");
   const elsewhere = ["Devnet", "Testnet", "Mainnet"]; // networks, not buttons
   for (const text of everyText) {
     assert.equal(text.split("**").length % 2, 1, `unfinished bold: ${text}`);

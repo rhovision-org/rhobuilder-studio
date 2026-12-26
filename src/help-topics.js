@@ -7,7 +7,7 @@
 // the level first when the level hides it. `then` on a topic lists what to read next.
 
 export const GROUPS = [
-  { title: "How to", topics: ["start", "draw", "run", "trouble", "share", "rhobuilder", "deploy", "levels"] },
+  { title: "How to", topics: ["start", "draw", "run", "trouble", "share", "rhobuilder", "deploy", "trust", "levels"] },
   { title: "Help for", topics: ["child", "member", "designer", "developer", "leader"] },
 ];
 
@@ -108,16 +108,30 @@ export const TOPICS = {
     more: ["Testnet, in rhobuilder's manual", `${MANUAL}/baseline.md`],
     then: ["rhobuilder", "leader"],
   },
+  trust: {
+    title: "Choose whom you trust",
+    intro: "You decide whose word counts for you. A person, a bot, a group or organization, and a federation of them all count as one, and trust works the same for each.",
+    steps: [
+      { text: "Choose **FreeTrust: people, groups, organizations** from the examples.", show: "#example" },
+      { text: "Under the drawing, choose somebody in **See it as**. You now look from their side.", show: "#trust" },
+      { text: "Press **Trust** next to somebody. In Advanced and Expert, choose how much, from 0 to 4. You can change it at any time.", show: "#trust" },
+      { text: "Whoever you trust brings in those they trust, a little less each time. The line at the bottom says whose word now counts.", show: "#trust-result" },
+      { text: "Try the vote from the examples. The count is one vote each, whatever the ratings are. Next to it you see what those you trust chose.", show: "#example" },
+      { text: "**+ Trust** adds ratings to your own drawing. The panel appears once there are people in it.", show: "#add-trust" },
+    ],
+    note: "What you see is one side's view. The view of a group or organization is what it decides together, not a sum of what its members think. Anyone can read the ratings.",
+    then: ["draw", "leader", "levels"],
+  },
   levels: {
-    title: "Levels and trust",
+    title: "Levels",
     intro: "A level changes how much you see. It never changes what you are allowed to do, and you can switch at any time.",
     steps: [
-      { text: "**Simple** shows the drawing and the app. **Advanced** adds drawing and checking. **Expert** adds versions and technical detail.", show: "#level-switch" },
-      { text: "Trust is something else. It starts with you: in the seat examples, choose whose opinion counts for you.", show: "#trust" },
-      { text: "The people you choose bring in the people they trust, a little less each time. It is your view, not that of your group or organization.", show: "#trust" },
+      { text: "**Simple** shows the drawing and the app, and is enough to try everything out.", show: "#level-switch" },
+      { text: "**Advanced** adds drawing, checking, saving and sharing.", show: "#level-switch" },
+      { text: "**Expert** adds versions and technical detail.", show: "#level-switch" },
     ],
-    note: "The view of a group or organization is what it decides together, not a sum of what its members think.",
-    then: ["child", "member", "leader"],
+    note: "A level is not a rank. Nobody has to earn one, and it has nothing to do with whom you trust.",
+    then: ["child", "member", "trust"],
   },
 
   child: {
@@ -130,7 +144,7 @@ export const TOPICS = {
       { text: "Choose somebody you trust to check the seats. You may change your mind.", show: "#trust" },
       { text: "Choose the vote from the examples and press **Play**. Now you are asked what you want.", show: "#example" },
     ],
-    then: ["start", "draw"],
+    then: ["start", "trust"],
   },
   member: {
     title: "A group or organization member",
@@ -142,7 +156,7 @@ export const TOPICS = {
       { text: "Look at **What the app remembers**. On a network, anyone could read that.", show: "#app" },
       { text: "Tell the others what you found. You can also change your copy and send it back with **Copy link**.", show: "#share" },
     ],
-    then: ["run", "levels"],
+    then: ["run", "trust"],
   },
   designer: {
     title: "The person who draws the app",
@@ -181,6 +195,6 @@ export const TOPICS = {
       { text: "Decide together, in the way your group or organization decides. This page does not record the decision." },
       { text: "Before real use, ask a developer to review the contract and agree who sets the app up. That person names who plays each part.", show: "#app" },
     ],
-    then: ["levels", "deploy", "member"],
+    then: ["trust", "deploy", "member"],
   },
 };
