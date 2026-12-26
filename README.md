@@ -2,7 +2,7 @@
 
 **Demo v0.1 — draw how an app works, run it step by step on the same graph, and get a design rhobuilder accepts.**
 
-Live demo: **https://rhovision-org.github.io/visual-rhobuilder/**
+Live demo: **https://visual.rholo.org/**
 
 Owner: **@jimscarver**. This repository is the dedicated visual surface for RhoBuilder designs. It consumes
 RhoBuilder through stable seams and does not add crates, renderer ABIs or publication protocols to
@@ -136,7 +136,8 @@ what matters inside the part.
 | `src/logic-form.js`, `logic-form.css` | the form |
 | `src/runner.js`, `runner/pkg/` | running a design's parts |
 | `runner/` | the interpreter's wrapper and the pinned rholo commit (`npm run runner:build` rebuilds it) |
-| `data/voting.json` | a vote with working logic |
+| `data/voting.json` | a vote of a group or organization, with trust beside it |
+| `data/trust.json` | trust alone, among a person, a group, an organization and a federation |
 
 ## Part of the RhoVision collective intelligence
 
@@ -157,7 +158,7 @@ collective is what forms between members who stay themselves. **Trust is built, 
 | [rholo](https://github.com/rhovision-org/rholo) | [rholo.org](https://rholo.org) | **The record**: the chain node that keeps what a group decides when it has to last. Opt-in; rooms work without it |
 | [BYOID](https://github.com/rhovision-org/BYOID) | [rhovision-org.github.io/BYOID](https://rhovision-org.github.io/BYOID/) | **Your identity**, owned by you and carried into every room, group and app |
 | [rhobuilder](https://github.com/rhovision-org/rhobuilder) | [rhovision-org.github.io/rhobuilder](https://rhovision-org.github.io/rhobuilder/) | **Your group's apps**: design the new part of a rholo app and reuse what already exists |
-| **visual-rhobuilder** (this repository) | [rhovision-org.github.io/visual-rhobuilder](https://rhovision-org.github.io/visual-rhobuilder/) | **See an app design** and its races before anything is deployed, with no wallet |
+| **visual-rhobuilder** (this repository) | [visual.rholo.org](https://visual.rholo.org/) | **See an app design** and its races before anything is deployed, with no wallet |
 | [r-gen](https://github.com/rhovision-org/r-gen) | [rhovision-org.github.io/r-gen](https://rhovision-org.github.io/r-gen/) | **Work a community judges together**: claims, validations and provenance (CoEngineers and Ingenesist) |
 | [rhovision-org.github.io](https://github.com/rhovision-org/rhovision-org.github.io) | [rhovision-org.github.io](https://rhovision-org.github.io/) | **Rholang documentation**, the language the collective's contracts are written in |
 | [jimscarver.github.io](https://github.com/jimscarver/jimscarver.github.io) | [jimscarver.com](https://jimscarver.com/) | **Jim's site.** Talk to Jimbot, the first bot, at [jimscarver.com/talk](https://jimscarver.com/talk/) |
@@ -209,6 +210,27 @@ viewer instead of from a group's admins. The people are made up,
 your choices stay in the browser, and no opinion changes a test result. It is not the independent
 review of gate A03.
 
+### Trust in your own design
+
+**+ Trust** (Advanced and Expert) adds one part to any design, in which anybody rates anybody from 0 to 5. A person,
+a bot, a group or organization, and a federation are all the same to it: each acts from its own address, and
+trust passes on through them by the same rule. How a group decides on its ratings is up to the group.
+
+- The contract keeps a rating under whoever gave it, so nobody can rate in somebody else's name, or rate themselves.
+- **Who trusts whom?** under the graph shows it from any side, and changing a rating there really calls the contract,
+  on rholo's interpreter in the page. Ratings stay when you play again.
+- If the design has a vote, the panel shows the count, one vote each, and next to it what the ones you trust chose.
+  Ratings never change the count.
+
+Open `?design=trust` for trust alone, or `?design=voting` for a vote of a group or organization with trust beside it.
+
+### Help
+
+**Help** in the header opens step-by-step help next to the drawing: getting started, drawing and running an app,
+using it with rhobuilder and deploying, and a short path for a child, a group or organization member, the person who draws
+the app, a developer and a group or organization leader. **Show me** points at the button on the page. `?help=deploy` in a link opens a topic.
+The words are in `src/help-topics.js`; change them when a button or what it does changes.
+
 ### Demo script
 
 1. Press **Play**. Both guests see the seat free, both take it, and the graph turns red.
@@ -227,7 +249,7 @@ Open **Ride commitment recovery** from the Visual RhoBuilder header to follow si
 ## Trying a pull request
 
 Every PR opened from a branch of this repository gets a live preview at
-`https://rhovision-org.github.io/visual-rhobuilder/pr-<number>/`. A comment on the PR carries the
+`https://visual.rholo.org/pr-<number>/`. A comment on the PR carries the
 link, it refreshes on each push, and it is removed when the PR closes. Nothing needs to be installed
 to review the interface: open the link. (PRs from forks are not previewed.)
 
@@ -319,12 +341,14 @@ src/process.js              runs any design on its graph, step by step
 src/design-model.js         editing operations
 src/engine.js, engine/      rhobuilder's check and contracts in the browser
 src/levels.js               Simple / Advanced / Expert
+src/help-topics.js, help.js the Help menu: its words, and the panel
 src/trust.js, trust-view.js FreeTrust model and panel: trust that starts from the viewer
 data/primitives.json        vendored upstream registry snapshot
 data/booking.json           vendored upstream booking fixture
 data/faulty-booking.json    example: look, then take
 data/safe-booking.json      example: one owner decides
 data/ticket-sale.json       example: parallel, join, refund
+data/voting.json, trust.json examples: a vote with trust, and trust alone
 data/SOURCES.json           provenance and hashes
 tests/                      data, model and process tests
 scripts/build.mjs           static artifact builder and build manifest

@@ -2,6 +2,7 @@
 // WebAssembly (runner/). It runs in this page's memory: no network, no wallet,
 // no fees and no blocks. It is a try-out, not evidence of anything on rholo.
 
+import { crowdOf } from "./design-model.js";
 import { logicOf, withLogic } from "./logic.js";
 
 let ready;
@@ -23,13 +24,13 @@ async function load(source) {
 export const SETTER = "whoever set it up";
 export const SOURCE = "run by rholo's interpreter in your browser, not on a network";
 
-// Two of each person in the design, so that "once each" can be tried.
+// At least two of each person in the design, so that "once each" can be tried.
 export function peopleOf(design) {
-  const actors = design.actors.map((actor) => actor.id);
+  const actors = design.actors.length ? design.actors : [{ id: "person" }];
   return [
     { name: SETTER, actor: null },
-    ...(actors.length ? actors : ["person"]).flatMap((actor) =>
-      [1, 2].map((n) => ({ name: `${actor} ${n}`, actor: actors.length ? actor : null }))),
+    ...actors.flatMap((actor) => Array.from({ length: crowdOf(actor, true) }, (_, index) =>
+      ({ name: `${actor.id} ${index + 1}`, actor: design.actors.length ? actor.id : null }))),
   ];
 }
 
