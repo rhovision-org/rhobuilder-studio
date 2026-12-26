@@ -1,14 +1,14 @@
 {
   "name": "visual-rhobuilder",
   "version": "0.1.0",
-  "commit": "344098caad4cdbd4d84bfc01efe4b21e739ae24a",
-  "builtAt": "2026-12-26T10:48:26.812Z",
+  "commit": "e9082dadc6afdb1a9b1d961ed6dbab78566ceb95",
+  "builtAt": "2026-12-26T10:52:56.371Z",
   "entry": "index.html",
   "files": [
     {
       "path": "app-view.css",
-      "bytes": 2966,
-      "sha256": "d11ce0a527b74c57554ddf3174514363ac051c0464ae33b9db5a4d8a8d722046"
+      "bytes": 3598,
+      "sha256": "07caaccd266c1e75b3f67c50214421a5c35cb6e9fab6ed49a97afbee730d968d"
     },
     {
       "path": "cooperation.html",
@@ -107,8 +107,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 10196,
-      "sha256": "485295a745c9a56108a53669da5cd2ff66c8aee45dacdf5954b9158219dea97d"
+      "bytes": 10221,
+      "sha256": "0419f624e7793e73e98da988bcb964d27990415e45c191dd57da819a4db18776"
     },
     {
       "path": "logic-form.css",
@@ -122,33 +122,38 @@
     },
     {
       "path": "runner/pkg/runner_bg.wasm",
-      "bytes": 2078692,
-      "sha256": "9df398bed3a80130d4ad281922a59cde17ce64a13f4bc270b54919bfa949d165"
+      "bytes": 2139023,
+      "sha256": "1e39b15fada3990bb2fdc4c455a094632a8962281ac4db0777bf157001e0acc3"
     },
     {
       "path": "runner/pkg/runner.js",
-      "bytes": 15781,
-      "sha256": "a455f36f9f7c79eedb143097b6d2176a56739d00d08499e8213a36725c1673e5"
+      "bytes": 19482,
+      "sha256": "069236ed2611d0f01d2eb3f4139310454201ae0624a1506dab15fe613322830c"
     },
     {
       "path": "src/app-contract.js",
-      "bytes": 27335,
-      "sha256": "e665358e20d45eaaf5c5ee4eafd569c9f43b29754010f521c34bb2caf89579ff"
+      "bytes": 27897,
+      "sha256": "1159e0226e609f382efc86e321c40257360f5b33113148bc03b852ef174a6687"
+    },
+    {
+      "path": "src/app-net.js",
+      "bytes": 4477,
+      "sha256": "88a15b0441016eec741888725357ce49949e657b4c31808b1592ce043dd6bf2b"
     },
     {
       "path": "src/app-run.js",
-      "bytes": 3069,
-      "sha256": "7c5c170a7d1ab3672e789f79ecac7987467561d2cdb8bb84b574a574242f1883"
+      "bytes": 3943,
+      "sha256": "4aec18fc1054c8340a9c1f8c11a9454269d451aa214cc910fe4cc237e429ab50"
     },
     {
       "path": "src/app-view.js",
-      "bytes": 13287,
-      "sha256": "5932dcc589387c9d7be06aaa61dce07ec027e07dfa74710f63faebfe53ec00b0"
+      "bytes": 22737,
+      "sha256": "efd754286096b85a46821a0f546a930e2c63dd9f39f4dfd7e1a686167b192e68"
     },
     {
       "path": "src/app.js",
-      "bytes": 70920,
-      "sha256": "52c25402d4bbb372c3ab46758276def659aca050d0992803496c0f3037d09474"
+      "bytes": 71222,
+      "sha256": "05d6eb557ec9de30d13e4cd71f5b1dd723dbe3cdaaaf5d9b54024cd5f51f4532"
     },
     {
       "path": "src/cooperation-app.js",
@@ -201,14 +206,19 @@
       "sha256": "abec997dd59b99829db5be25c97bf440747f0b9ea748f141be302ee4b9ced158"
     },
     {
+      "path": "src/network.js",
+      "bytes": 7671,
+      "sha256": "bc247667a7455dc2330a741a22c397ec0b020406f2b14fd7f03e5f5e48b05b4b"
+    },
+    {
       "path": "src/process.js",
       "bytes": 23469,
       "sha256": "196b3fdfa856a8b57fecaccf7d7b4bcc4161e6057fb06ee96c4426f65a59ef75"
     },
     {
       "path": "src/runner.js",
-      "bytes": 5950,
-      "sha256": "22fe1bf12de4c889ea3ba5df932d87e88988ed8ff05f4b7a052b19743268ab8d"
+      "bytes": 6277,
+      "sha256": "f33318a03a7a6529d897d0431292d9c8953461d7a4a92f7ecd8305245549095c"
     },
     {
       "path": "src/trust-view.js",

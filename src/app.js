@@ -234,8 +234,8 @@ async function pipe(bytes, transform) {
 }
 
 // The whole design travels in the part of the link that is never sent to a server.
-async function shareLink() {
-  const packed = await pipe(new TextEncoder().encode(snapshot()), new CompressionStream("deflate-raw"));
+async function shareLink(design = snapshot()) {
+  const packed = await pipe(new TextEncoder().encode(design), new CompressionStream("deflate-raw"));
   let binary = "";
   for (const byte of packed) binary += String.fromCharCode(byte);
   const code = btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
@@ -913,6 +913,9 @@ const appView = createAppView($("app"), h, {
   show: showLight,
   goTo: (target) => goTo(target),
   download,
+  copy,
+  saved,
+  link: async (extra, design) => `${await shareLink(JSON.stringify(design))}${extra}`,
 });
 
 // Which parts really answer in a run, and which only say yes.
@@ -1498,10 +1501,13 @@ async function start() {
   const openLink = async () => {
     if (!window.location.hash.startsWith("#design=")) return;
     const { hash, pathname, search } = window.location;
+    const end = hash.includes("&") ? hash.indexOf("&") : hash.length;
     window.history.replaceState(null, "", pathname + search);
     try {
       // The saved draft is left alone until this design is edited.
-      replaceDesign(await readLink(hash), "Opened the design in this link.");
+      const design = await readLink(hash.slice(0, end));
+      replaceDesign(design, "Opened the design in this link.");
+      if (end < hash.length) await appView.open(hash.slice(end + 1));
     } catch (error) {
       toast(`That link could not be opened. ${error.message}`);
     }
