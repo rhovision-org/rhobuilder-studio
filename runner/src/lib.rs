@@ -90,6 +90,14 @@ impl Runner {
         RevAddress::from_deployer_id(&key_of(person)).map(|address| address.to_base58())
     }
 
+    /// The block a contract sees from now on (`rho:block:data`). Time does not
+    /// pass by itself here, so whoever holds the world says how late it is.
+    pub fn set_block(&self, number: u32) {
+        let mut data = self.runtime.block_data();
+        data.block_number = i64::from(number).try_into().unwrap_or(data.block_number);
+        self.runtime.set_block_data(data);
+    }
+
     /// Run a term as this person. Returns JSON: `{"replies": [...]}` with what it
     /// sent on its deploy id, or `{"error": "..."}`, after which nothing it did remains.
     pub async fn deploy(&self, term: String, person: String) -> String {
