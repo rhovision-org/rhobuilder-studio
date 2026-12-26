@@ -7,11 +7,18 @@ import { logicOf, withLogic } from "./logic.js";
 
 let ready;
 
-// `source` is only needed outside a browser, where the module cannot be fetched.
+/** The compiled module. `source` is only needed outside a browser, where it cannot be fetched. */
+export function loadInterpreter(source) {
+  return (ready ??= load(source).catch(() => {
+    ready = null; // a failed download may be tried again
+    throw new Error("rholo's interpreter could not be loaded. Check the connection and try again.");
+  }));
+}
+
 async function load(source) {
-  const { default: init, Runner } = await import("../runner/pkg/runner.js");
-  await init(source && { module_or_path: source });
-  return Runner;
+  const module = await import("../runner/pkg/runner.js");
+  await module.default(source && { module_or_path: source });
+  return module;
 }
 
 export const SETTER = "whoever set it up";
@@ -37,6 +44,19 @@ export function plain(value, names) {
   return items ? items.map((item) => plain(item, names)) : "…";
 }
 
+/** An answer as Rholang. `addressOf(person)` gives the person's address, if there is such a person. */
+export function literalOf(ask, value, addressOf) {
+  if (ask.type === "person") {
+    const address = addressOf(value);
+    if (!address) throw new Error(`“${ask.name}” needs a person who can use this app.`);
+    return `"${address}"`;
+  }
+  if (ask.type === "number" && !Number.isSafeInteger(value)) throw new Error(`“${ask.name}” needs a whole number.`);
+  if (ask.type === "yesno" && typeof value !== "boolean") throw new Error(`“${ask.name}” needs yes or no.`);
+  if (ask.type === "text" && (typeof value !== "string" || value.includes('"'))) throw new Error(`“${ask.name}” needs words without a double quote.`);
+  return ask.type === "text" ? `"${value}"` : String(value);
+}
+
 const PRELUDE = "rl(`rho:registry:lookup`), id(`rho:rchain:deployerId`), out(`rho:rchain:deployId`)";
 
 /**
@@ -45,10 +65,7 @@ const PRELUDE = "rl(`rho:registry:lookup`), id(`rho:rchain:deployerId`), out(`rh
  * writes an answer to a question as Rholang.
  */
 export async function openWorld(design, source) {
-  const Runner = await (ready ??= load(source).catch(() => {
-    ready = null; // a failed download may be tried again
-    throw new Error("rholo's interpreter could not be loaded. Check the connection and try again.");
-  }));
+  const { Runner } = await loadInterpreter(source);
   const world = await Runner.create();
   const people = peopleOf(design);
   const names = new Map(people.map(({ name }) => [world.address(name), name]));
@@ -66,16 +83,7 @@ export async function openWorld(design, source) {
     return next;
   };
 
-  const literal = (ask, value) => {
-    if (ask.type === "person") {
-      if (!people.some(({ name }) => name === value)) throw new Error(`“${ask.name}” needs a person from this run.`);
-      return `"${world.address(value)}"`;
-    }
-    if (ask.type === "number" && !Number.isSafeInteger(value)) throw new Error(`“${ask.name}” needs a whole number.`);
-    if (ask.type === "yesno" && typeof value !== "boolean") throw new Error(`“${ask.name}” needs yes or no.`);
-    if (ask.type === "text" && (typeof value !== "string" || value.includes('"'))) throw new Error(`“${ask.name}” needs words without a double quote.`);
-    return ask.type === "text" ? `"${value}"` : String(value);
-  };
+  const literal = (ask, value) => literalOf(ask, value, (name) => people.some((person) => person.name === name) && world.address(name));
 
   return { people, deploy, literal, address: (name) => world.address(name), setBlock: (number) => world.set_block(number) };
 }
