@@ -30,7 +30,8 @@ export function plainExpr(expr) {
 /**
  * Talk to a node as the holder of `secret`. Resolves to
  *   address, genesis     who this is, and which chain it is (the hash of its first block)
- *   settled()            the last block everybody agrees on, to read in: { hash, number, look(name) }.
+ *   settled()            what everybody agrees on: { hash, number, look(name) }. `number` is the
+ *                        newest block's.
  *                        look() gives what is kept at a private name there, or undefined
  *   fund()               ask the network for free test money, and wait until it is settled
  *   deploy(term, limit)  sign, send and wait until it is settled: the one value
@@ -76,20 +77,27 @@ export async function connect({ secret, net = TESTNET, source, pause = 2000, tri
 
   // Reads only what the network has settled. What is merely in a block can still
   // be set aside when the validators put their blocks together.
+  // Each validator makes its own block of every height, and the last settled one
+  // knows nothing of the others beside it. They come together where a block of the
+  // next height begins, so that is where to look. On a quiet network nothing more
+  // may be settled for days.
   // It only looks things up. Asking a node to run a term to find something out
-  // needs more: one with two processors, as the testnet's, never agrees to it.
+  // needs more than a small one has to spare.
   async function settled() {
-    const { blockInfo: { blockHash, blockNumber } } = await call("last-finalized-block");
-    return { hash: blockHash, number: blockNumber,
+    const { blockInfo: last } = await call("last-finalized-block");
+    const recent = await call("blocks/10");
+    const next = recent.find(({ blockNumber }) => blockNumber === last.blockNumber + 1);
+    const { blockHash } = next ?? last;
+    return { hash: blockHash, number: Math.max(last.blockNumber, ...recent.map(({ blockNumber }) => blockNumber)),
       async look(name) {
-        const { expr } = await call("data-at-name-by-block-hash", { name: { ExprUnforg: { data: { UnforgPrivate: { data: name } } } }, blockHash, usePreStateHash: false });
+        const { expr } = await call("data-at-name-by-block-hash", { name: { ExprUnforg: { data: { UnforgPrivate: { data: name } } } }, blockHash, usePreStateHash: Boolean(next) });
         return expr.length ? plainExpr(expr[0]) : undefined;
       } };
   }
 
   // Wait until the network has settled a deploy, and say what came of it. To go
-  // on before that is not only unsure: rholo c3e15ee8 stops for everybody when
-  // test money is spent before it is settled.
+  // on before that is not only unsure: rholo c3e15ee8 stopped for everybody when
+  // test money was spent before it was settled.
   async function outcome(id) {
     let stage;
     for (let turn = 0; turn < tries; turn += 1) {

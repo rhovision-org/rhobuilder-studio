@@ -30,6 +30,7 @@ function node(answers = {}) {
     status: { shardId: "/testnet", latestBlockNumber: 8, acceptsDeploys: true },
     "v1/shards": { shards: [{ shardId: "/testnet", genesisHash: genesis }] },
     "last-finalized-block": { blockInfo: { blockHash: "aa", blockNumber: 7 } },
+    "blocks/10": [{ blockHash: "cc", blockNumber: 9 }, { blockHash: "bb", blockNumber: 8 }, { blockHash: "aa", blockNumber: 7 }, { blockHash: "beside", blockNumber: 7 }],
     "data-at-name-by-block-hash": { expr: [int(3)] },
     deploy: "Success! DeployId is: x",
     ...answers,
@@ -93,10 +94,14 @@ test("only what the network has settled is read, and money is spent only after i
   let asked = node({ faucet: { deployId: "d", status: "pending" }, stage: () => stages.shift(), outcome: done([]) });
   const chain = await join();
   assert.equal(await (await chain.settled()).look(INDEX), 3);
-  assert.deepEqual(asked.at(-1)[1], { name: name(INDEX), blockHash: "aa", usePreStateHash: false });
+  assert.deepEqual(asked.at(-1)[1], { name: name(INDEX), blockHash: "bb", usePreStateHash: true }, "where all blocks of the settled height come together");
+  assert.equal((await chain.settled()).number, 9);
   assert.ok(!asked.some(([path]) => path.startsWith("explore")), "a small node never runs a term just to read");
   await chain.fund();
   assert.deepEqual(stages, [], "it waited for all of them");
+  asked = node({ "blocks/10": [{ blockHash: "aa", blockNumber: 7 }] });
+  await (await chain.settled()).look(INDEX);
+  assert.deepEqual([asked.at(-1)[1].blockHash, asked.at(-1)[1].usePreStateHash], ["aa", false], "nothing came after it yet");
   asked = node({ faucet: () => ({ status: 400, error: "faucet: address is already funded in finalized state" }) });
   await chain.fund();
   asked = node({ faucet: { deployId: "d", status: "failed", deployError: "empty" } });
