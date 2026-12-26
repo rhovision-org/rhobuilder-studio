@@ -1335,7 +1335,8 @@ function updateIssueLinks() {
 // example, or everybody in a design that has a part for ratings.
 function renderReviews() {
   const example = ["faulty-booking", "safe-booking"].includes(state.design.studio.id);
-  const trust = trustOf(state.design, answers);
+  // Trust added to an empty drawing has nobody to show yet.
+  const trust = present().length > 0 && trustOf(state.design, answers);
   $("trust").hidden = !example && !trust;
   if (example) renderReviewers(state.level, model.raceGuard(state.design, "slot") ? "safe" : "faulty");
   else if (trust) {

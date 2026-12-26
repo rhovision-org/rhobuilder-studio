@@ -227,7 +227,7 @@ Open `?design=trust` for trust alone, or `?design=voting` for a vote of a group 
 ### Help
 
 **Help** in the header opens step-by-step help next to the drawing: getting started, drawing and running an app,
-using it with rhobuilder and deploying, and a short path for a child, a group or organization member, the person who draws
+using it with rhobuilder, deploying, trust and levels, and a short path for a child, a group or organization member, the person who draws
 the app, a developer and a group or organization leader. **Show me** points at the button on the page. `?help=deploy` in a link opens a topic.
 The words are in `src/help-topics.js`; change them when a button or what it does changes.
 
