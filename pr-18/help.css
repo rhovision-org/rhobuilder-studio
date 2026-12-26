@@ -1,0 +1,57 @@
+/* The Help menu and the panel beside the page (src/help.js) */
+.help { position: relative; }
+.help-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 30;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px;
+  width: min(430px, calc(100vw - 22px)); padding: 14px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); box-shadow: var(--shadow);
+}
+.help-menu h2 { margin: 0 8px 4px; font-size: 12px; color: var(--muted); font-weight: 600; }
+.help-menu ul { margin: 0; padding: 0; list-style: none; }
+.help-menu button {
+  width: 100%; padding: 7px 8px; border: 0; border-radius: 8px; background: none;
+  color: var(--text); font-size: 13.5px; text-align: left; cursor: pointer;
+}
+.help-menu button:hover, .help-menu button:focus-visible { background: var(--panel-3); }
+
+.help-panel {
+  position: fixed; inset: 0 0 0 auto; z-index: 15; width: 380px; overflow-y: auto;
+  background: var(--panel); border-left: 1px solid var(--line); box-shadow: var(--shadow); font-size: 14.5px;
+}
+.help-head {
+  position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 16px 18px 12px; background: var(--panel); border-bottom: 1px solid var(--line-soft);
+}
+.help-head h2 { margin: 0; font-size: 18px; outline: none; }
+.help-body { padding: 4px 18px 24px; }
+.help-body h3 { margin: 20px 0 6px; font-size: 14px; }
+.help-body ol, .help-body ul { margin: 0; padding-left: 20px; }
+.help-body li { margin: 0 0 12px; }
+.help-body li p { margin: 0; }
+.help-body pre { margin: 6px 0 0; padding: 10px; border: 1px solid var(--line-soft); border-radius: 8px; background: var(--bg); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.help-answer, .help-note { color: var(--muted); font-size: 13px; }
+.help-body .help-next { padding: 0; list-style: none; }
+.help-body .help-next li { margin: 0 0 4px; }
+
+.help-target { outline: 3px solid var(--amber); outline-offset: 3px; border-radius: 10px; scroll-margin: 24px; }
+
+/* Make room, so the panel never covers what it points at. */
+@media (min-width: 861px) {
+  .help-open .app-shell { width: auto; margin: 0 400px 0 20px; }
+}
+@media (min-width: 861px) and (max-width: 1560px) {
+  .help-open .design-grid { grid-template-columns: 200px minmax(0, 1fr); }
+  .help-open[data-level="simple"] .design-grid { grid-template-columns: minmax(0, 1fr); }
+  .help-open .form { grid-column: 1 / -1; max-height: none; }
+}
+@media (min-width: 861px) and (max-width: 1180px) {
+  .help-panel { width: 320px; }
+  .help-open .app-shell { margin-right: 336px; }
+  .help-open .design-grid { grid-template-columns: minmax(0, 1fr); }
+  .help-open .board { order: -1; }
+}
+@media (max-width: 860px) {
+  .help-panel { inset: auto 0 0; width: auto; height: 46vh; border: 0; border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; }
+  .help-open body { padding-bottom: 46vh; }
+  .help-menu { position: fixed; inset: 12px 11px auto; width: auto; max-height: calc(100vh - 24px); overflow-y: auto; }
+}

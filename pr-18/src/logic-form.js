@@ -71,7 +71,7 @@ function valueInput(label, part, action, type, value, change) {
 function reshape(item, table, type, verb, before) {
   const verbs = Object.hasOwn(table, type ?? "") ? Object.keys(table[type]) : [];
   item[verb] = verbs.includes(item[verb]) ? item[verb] : verbs[0];
-  if (type === "counts") item.key ??= { from: "caller" };
+  if (logic.isKeyed(type)) item.key ??= { from: "caller" };
   else delete item.key;
   const wanted = logic.wanted(type, item[verb]);
   if (before !== wanted) item.value = type === "list" && wanted === "text" ? { from: "caller" } : wanted === "number" ? { from: "fixed", value: 1 } : fixed(wanted);
@@ -134,7 +134,7 @@ export function logicForm(design, id, edit) {
       });
       return h("div", { className: "logic-card" }, h("div", { className: "logic-row" },
         pick(`${name}: what`, options, ref, (next) => alter((mine) => set.ref(mine, next))),
-        type === "counts" && [h("span", {}, "for"), valueInput(`${name}: whose count`, part, action, "text", item.key ?? fixed("text"), (next) => alter((mine) => { mine.key = next; }))],
+        logic.isKeyed(type) && [h("span", {}, "for"), valueInput(`${name}: whose`, part, action, "text", item.key ?? fixed("text"), (next) => alter((mine) => { mine.key = next; }))],
         type && pick(`${name}: how`, Object.entries(table[type]), item[verb], (next) => alter((mine) => { mine[verb] = next; })),
         type && valueInput(`${name}: value`, part, action, wanted, item.value, (next) => alter((mine) => { mine.value = next; })),
         cross(`Remove ${name.toLowerCase()}`, () => change((target) => { target[list].splice(index, 1); }))),
@@ -142,7 +142,7 @@ export function logicForm(design, id, edit) {
         entry(`${name}: refusal`, item.otherwise, (next) => change((target) => { target.rules[index].otherwise = next; }), { placeholder: "why it was refused" })));
     };
 
-    const subjects = [...sources(part, action, "text"), ...["number", "yesno", "list", "counts"].flatMap((type) => sources(part, action, type))];
+    const subjects = [...sources(part, action, "text"), ...["number", "yesno", "list", "counts", "answers", "ratings"].flatMap((type) => sources(part, action, type))];
     const typeOfRef = (value) => (value.from === "caller" ? "text" : value.from === "memory" ? typeOfMemory(value.name)
       : { person: "text" }[action.asks.find((ask) => ask.name === value.name)?.type] ?? action.asks.find((ask) => ask.name === value.name)?.type);
     const ruleAbout = (rule) => ({
