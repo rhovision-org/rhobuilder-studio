@@ -102,7 +102,7 @@ test("the older examples run as apps too", async () => {
   assert.equal(await booking.look("slot"), 1);
 
   const vote = await start(load("voting"));
-  for (const person of ["neighbour 1", "neighbour 1", "neighbour 2"]) await vote.start({ person, role: "neighbour", inputs: { choice: "tea" } });
+  for (const person of ["member 1", "member 1", "member 2"]) await vote.start({ person, role: "member", inputs: { choice: "tea" } });
   assert.deepEqual((await vote.look("vote")).tally, { tea: 2 });
   assert.deepEqual((await vote.cases()).map(({ off }) => off), [false, true, false]);
 });

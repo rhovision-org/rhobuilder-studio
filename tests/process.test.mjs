@@ -127,3 +127,19 @@ test("permissions carry nothing, and an out-of-range pick changes nothing", () =
   assert.equal(step(start, 99), start);
   assert.equal(pick(start, "together"), 0);
 });
+
+test("the design says how many people come, unless the run says otherwise", () => {
+  const design = model.emptyDesign();
+  model.addActor(design, "voter");
+  model.addNew(design, "ballot");
+  model.connect(design, ...["voter", "ballot"].map((id) => model.nodesOf(design).find((node) => node.id === id)), "vote");
+  const people = (options) => Object.keys(createRun(design, options).people);
+  assert.deepEqual(people(), ["voter"]);
+  design.actors[0].people = 3;
+  assert.deepEqual(people(), ["voter#1", "voter#2", "voter#3"]);
+  assert.deepEqual(people({ double: false }), ["voter"]);
+  design.actors[0].people = 1e9;
+  assert.equal(people().length, model.MAX_CROWD);
+  design.actors[0].people = "many";
+  assert.deepEqual(people(), ["voter"]);
+});

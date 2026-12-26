@@ -18,7 +18,7 @@
 //     it off", stops, and what was done for them is undone, last things first.
 //   - Authority connections say who may do something. Nothing travels on them.
 
-import { nodesOf, raceGuard } from "./design-model.js";
+import { crowdOf, nodesOf, raceGuard } from "./design-model.js";
 
 const MAX_STEPS = 400;
 const READING = /^(read|check|look|view|see)s?\b/i;
@@ -79,8 +79,9 @@ export function starters(design, registry) {
   return mapOf(design, registry).starters;
 }
 
-// options.double sends two people for every starting box.
-export function createRun(design, { registry = null, double = false } = {}) {
+// options.double sends two people for every starting box, or with false one.
+// Otherwise the design says how many.
+export function createRun(design, { registry = null, double = null } = {}) {
   const map = mapOf(design, registry);
   const run = {
     map, step: 0, ready: [], people: {}, records: {}, joins: {}, firsts: {}, undo: {}, groups: 0, trace: [], problems: [], visited: [], last: null,
@@ -93,7 +94,8 @@ export function createRun(design, { registry = null, double = false } = {}) {
   }
   for (const id of map.starters) {
     const name = labelOf(map.nodes.get(id));
-    for (const n of double ? [1, 2] : [0]) {
+    const crowd = crowdOf(map.nodes.get(id).item, double);
+    for (const n of crowd > 1 ? Array.from({ length: crowd }, (_, index) => index + 1) : [0]) {
       const person = n ? `${id}#${n}` : id;
       run.people[person] = { actor: id, name: n ? `${name} ${n}` : name, status: "ready", detail: "" };
       enter(run, id, { person, seen: {}, path: [] });

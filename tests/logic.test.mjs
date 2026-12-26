@@ -34,6 +34,7 @@ const caller = { from: "caller" };
 function part(remembers, actions) {
   const design = voting();
   const vote = design.components[0];
+  model.remove(design, "component:trust");
   model.setArms(design, vote, Object.keys(actions));
   design.studio.logic = {
     vote: { memory: remembers, actions: Object.fromEntries(Object.entries(actions).map(([arm, action]) => [arm, { who: "anyone", asks: [], rules: [], steps: [], ...action }])) },
@@ -43,22 +44,22 @@ function part(remembers, actions) {
 
 test("the voting example runs: one vote each, only while it is open", async () => {
   const run = await start(voting());
-  assert.deepEqual(run.parts, ["vote"]);
+  assert.deepEqual(run.parts, ["vote", "trust"]);
   const act = (person, action, choice) => run.act({ person, component: "vote", action, inputs: { choice } });
-  for (const person of ["neighbour 1", "organiser 2", SETTER]) {
+  for (const person of ["member 1", "organiser 2", SETTER]) {
     assert.equal((await act(person, "close")).reason, "only the person who set this up can do that");
   }
 
-  const first = await act("neighbour 1", "cast", "park");
-  assert.deepEqual(first.before, { open: true, tally: {}, voters: [] });
-  assert.deepEqual(first.after, { open: true, tally: { park: 1 }, voters: ["neighbour 1"] });
-  assert.deepEqual([first.ok, first.reason, first.actor], [true, null, "neighbour"]);
+  const first = await act("member 1", "cast", "park");
+  assert.deepEqual(first.before, { open: true, tally: {}, voters: [], votes: {} });
+  assert.deepEqual(first.after, { open: true, tally: { park: 1 }, voters: ["member 1"], votes: { "member 1": "park" } });
+  assert.deepEqual([first.ok, first.reason, first.actor], [true, null, "member"]);
 
-  const again = await act("neighbour 1", "cast", "pool");
+  const again = await act("member 1", "cast", "pool");
   assert.deepEqual([again.ok, again.reason], [false, "you have already voted"]);
   assert.deepEqual(again.after, first.after, "a refusal changes nothing");
 
-  assert.deepEqual((await act("neighbour 2", "cast", "park")).after.tally, { park: 2 });
+  assert.deepEqual((await act("member 2", "cast", "park")).after.tally, { park: 2 });
   assert.equal((await act("organiser 1", "close")).ok, true, "the drawing says the organiser sets it up");
   assert.equal((await act("organiser 1", "cast", "park")).reason, "the vote is not open");
 });
@@ -67,7 +68,7 @@ test("two requests sent together cannot both take the last place", async () => {
   const run = await start(part([{ name: "guests", type: "list" }], {
     join: { rules: [{ what: memory("guests"), is: "fewer", value: fixed(1), otherwise: "full" }], steps: [{ do: "put", memory: "guests", value: caller }] },
   }));
-  const both = await Promise.all(["neighbour 1", "neighbour 2"].map((person) => run.act({ person, component: "vote", action: "join" })));
+  const both = await Promise.all(["member 1", "member 2"].map((person) => run.act({ person, component: "vote", action: "join" })));
   assert.deepEqual(both.map(({ ok }) => ok).sort(), [false, true]);
   assert.equal((await run.memory("vote")).guests.length, 1);
 });
@@ -100,21 +101,21 @@ test("every kind of memory, test and change does what its words say", async () =
     pay: { asks: [{ name: "much", type: "number" }], rules: [{ what: memory("owed"), key: caller, is: "atLeast", value: ask("much"), otherwise: "too much" }], steps: [{ do: "subtract", memory: "owed", key: caller, value: ask("much") }] },
     toggle: { asks: [{ name: "to", type: "yesno" }], steps: [{ do: "set", memory: "on", value: ask("to") }, { do: "set", memory: "owed", key: fixed("x"), value: fixed(9) }] },
   }));
-  const act = (action, inputs, person = "neighbour 1") => run.act({ person, component: "vote", action, inputs });
+  const act = (action, inputs, person = "member 1") => run.act({ person, component: "vote", action, inputs });
   const took = await act("take", { "how many": 3 });
-  assert.deepEqual([took.after["stock left"], took.after.owed], [2, { "neighbour 1": 3 }]);
+  assert.deepEqual([took.after["stock left"], took.after.owed], [2, { "member 1": 3 }]);
   const short = await act("take", { "how many": 3 });
   assert.deepEqual([short.ok, short.reason, short.after], [false, "there is not enough stock left", took.after]);
   assert.equal((await act("take", { "how many": -1 })).reason, "how many cannot be below zero");
   assert.equal((await act("name", { title: "é “new”" })).reason, "same");
   assert.equal((await act("name", { title: "b \\ // c" })).after.title, "b \\ // c");
-  assert.equal((await act("leave", {}, "neighbour 2")).reason, "not allowed: it must be that members contains the person asking");
-  assert.equal((await act("invite", { who: "neighbour 2" })).ok, false);
-  assert.deepEqual((await act("invite", { who: "neighbour 2" }, SETTER)).after.members, ["neighbour 2"]);
-  assert.deepEqual((await act("leave", {}, "neighbour 2")).after.members, []);
+  assert.equal((await act("leave", {}, "member 2")).reason, "not allowed: it must be that members contains the person asking");
+  assert.equal((await act("invite", { who: "member 2" })).ok, false);
+  assert.deepEqual((await act("invite", { who: "member 2" }, SETTER)).after.members, ["member 2"]);
+  assert.deepEqual((await act("leave", {}, "member 2")).after.members, []);
   assert.equal((await act("twice")).after["stock left"], 6, "each change sees the one before it");
   assert.equal((await act("pay", { much: 4 })).reason, "too much");
-  assert.deepEqual((await act("pay", { much: 1 })).after.owed, { "neighbour 1": 2 });
+  assert.deepEqual((await act("pay", { much: 1 })).after.owed, { "member 1": 2 });
   const off = await act("toggle", { to: false });
   assert.deepEqual([off.after.on, off.after.owed.x], [false, 9]);
   await assert.rejects(act("name", { title: 'a", "b' }), /without a double quote/);
@@ -204,8 +205,55 @@ test("the person who sets a part up follows a new name, and is forgotten with th
 test("on the graph, whoever is passed the work asks as themselves", () => {
   const design = voting();
   design.graph.edges = [
-    { id: "a", from: "neighbour", to: "organiser", verb: "tells" }, { id: "b", from: "organiser", to: "vote", verb: "close" },
+    { id: "a", from: "member", to: "organiser", verb: "tells" }, { id: "b", from: "organiser", to: "vote", verb: "close" },
   ];
-  const run = step(createRun(design));
+  const run = step(createRun(design, { double: false }));
   assert.deepEqual(callOf(run), { person: "organiser", actor: "organiser", component: "vote", action: "close" });
+});
+
+test("anyone rates anyone, a group like a person, only in their own name", async () => {
+  const design = voting();
+  const run = await start(design);
+  const trust = logic.trustOf(design, () => true);
+  assert.deepEqual(trust, {
+    ratings: { component: "trust", memory: "ratings", action: "rate", whom: "whom", much: "how much, 0 to 5" },
+    votes: { component: "vote", memory: "votes" },
+  });
+  const rate = (person, whom, much) => run.act({ person, component: "trust", action: "rate", inputs: { whom, "how much, 0 to 5": much } });
+  const vote = await run.act({ person: "garden-group 1", component: "vote", action: "cast", inputs: { choice: "park" } });
+  await rate("member 1", "garden-group 1", 4);
+  await rate("garden-group 1", "member 2", 3);
+  const { after: { ratings } } = await rate("member 1", "garden-group 1", 2);
+  assert.deepEqual(ratings, { "member 1": { "garden-group 1": 2 }, "garden-group 1": { "member 2": 3 } });
+  assert.equal((await rate("member 1", "member 1", 5)).reason, "you cannot rate yourself");
+  assert.equal((await rate("member 1", "member 2", 6)).reason, "a rating goes from 0 to 5");
+  assert.deepEqual((await run.memory("trust")).ratings, ratings, "a refusal changes nothing");
+  assert.deepEqual(await run.memory("vote"), vote.after, "ratings never reach the vote");
+});
+
+test("trust can be added to any design", async () => {
+  const design = voting();
+  model.remove(design, "component:trust");
+  design.studio.logic.vote.memory.pop();
+  design.studio.logic.vote.actions.cast.steps.pop();
+  assert.equal(logic.trustOf(design, () => true), null);
+  assert.equal(logic.addTrust(design), "component:trust");
+  assert.equal(logic.trustOf(design, () => true).votes, null);
+  assert.deepEqual((await start(design)).parts, ["vote", "trust"]);
+});
+
+test("a rule can ask about somebody's answer or your own rating", async () => {
+  const run = await start(part([{ name: "said", type: "answers" }, { name: "stars", type: "ratings" }], {
+    say: { asks: [{ name: "what", type: "text" }], rules: [{ what: memory("said"), key: caller, is: "is", value: fixed("no"), otherwise: "already said" }], steps: [{ do: "set", memory: "said", key: caller, value: ask("what") }] },
+    first: { steps: [{ do: "set", memory: "said", key: caller, value: fixed("no") }] },
+    star: { asks: [{ name: "who", type: "person" }], rules: [{ what: memory("stars"), key: ask("who"), is: "atMost", value: fixed(0), otherwise: "once only" }], steps: [{ do: "set", memory: "stars", key: ask("who"), value: fixed(1) }] },
+  }));
+  const act = (person, action, inputs) => run.act({ person, component: "vote", action, inputs });
+  assert.equal((await act("member 1", "say", { what: "yes" })).ok, false, "nothing said yet is not “no”");
+  await act("member 1", "first");
+  assert.equal((await act("member 1", "say", { what: "yes" })).ok, true);
+  assert.equal((await act("member 1", "say", { what: "yes" })).reason, "already said");
+  assert.equal((await act("member 1", "star", { who: "member 2" })).ok, true);
+  assert.equal((await act("member 1", "star", { who: "member 2" })).reason, "once only");
+  assert.equal((await act("organiser 1", "star", { who: "member 2" })).ok, true, "each one's ratings are their own");
 });
