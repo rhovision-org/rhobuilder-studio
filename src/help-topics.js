@@ -40,7 +40,7 @@ export const TOPICS = {
   },
   run: {
     title: "Try the whole app",
-    intro: "Under the drawing, the whole app really runs, and you play everybody in it. It runs only in this page.",
+    intro: "Under the drawing, the whole app really runs, and you play everybody in it. It stays in this page until you put it on the testnet.",
     steps: [
       { text: "Press **Start the app**. If something is missing, a list says what. Click a line to go there.", show: "#app" },
       { text: "Everybody has a card. Fill in the questions and press **Begin** for the person who starts.", show: "#app" },
@@ -49,7 +49,7 @@ export const TOPICS = {
       { text: "**Play** is something else: a quick pretend run of the drawing, which does not know what people answer.", show: "#play" },
     ],
     note: "Blocks that are already on rholo say yes to everything here. No real money moves.",
-    then: ["trouble", "deploy"],
+    then: ["deploy", "trouble"],
   },
   trouble: {
     title: "Look for mistakes",
@@ -84,6 +84,7 @@ export const TOPICS = {
       { text: "Get rhobuilder and build its command. You need git and Rust.", code: "git clone https://github.com/rhovision-org/rhobuilder\ncd rhobuilder\ncargo build -p rhobuilder-cli" },
       { text: "Put design.json in that folder and make the project. Use your app's short name instead of my-app.", code: "./target/debug/rhobuilder design check --path design.json\n./target/debug/rhobuilder new my-app --design design.json --template full --apply" },
       { text: "If you said what a new part does, download it from the end of the **Check** tab and put it over the empty one in the project's contracts/src folder.", show: "#tab-check" },
+      { text: "This shows what rhobuilder would deploy, without sending anything. It needs a test network running on your own computer.", code: "./target/debug/rhobuilder deploy plan --project my-app --network devnet" },
       { text: "To bring a rhobuilder design here, press **Open** and choose its design.json.", show: "#open" },
     ],
     note: "rhobuilder keeps your questions, decisions and time limits in the file but does not use them yet. A closer connection is planned for later.",
@@ -92,21 +93,25 @@ export const TOPICS = {
   },
   deploy: {
     title: "Deploy an app",
-    intro: "Deploying means putting an app on a network, so people can use it from their own computers. This page cannot do that yet. This is how far you can get today.",
+    intro: "Deploying puts your app on a network, so people can use it together, each from their own computer. From here it goes to rholo's public testnet. You need no wallet and no money.",
     steps: [
-      { text: "Run the whole app here first, as every person in it.", show: "#app" },
-      { text: "Have somebody else try it, and look for mistakes together.", show: "#share" },
-      { text: "**Download the app** gives you one Rholang file with the whole drawing in it. That is the contract that would go on a network.", show: "#app" },
-      { text: "Or make a project with rhobuilder. From rhobuilder's folder, this shows what would be deployed without sending anything. It needs a test network running on your own computer.", code: "./target/debug/rhobuilder deploy plan --project my-app --network devnet" },
+      { text: "Run the whole app here first, as every person in it. An app on the testnet cannot be changed or taken back.", show: "#app" },
+      { text: "Press **Put it on the testnet**, read what it says, and press **Put it there**. Your browser gets free test money by itself. This can take a minute.", show: "#app" },
+      { text: "Press **Copy the link for others** and send it. Whoever opens it uses the same app as you.", show: "#app" },
+      { text: "Whoever may begin can start right away. For the other parts, ask each person to press **Copy my address** and send it to you.", show: "#app" },
+      { text: "Paste the address under **Who may do what** and press **Give**, or press **I do this myself**. A part once given cannot be taken away.", show: "#app" },
+      { text: "Now use it together. Each step takes some seconds, because the network has to agree. If a question asks for a person, answer with their address.", show: "#app" },
+      { text: "Later you find your app under **Put on the testnet from this browser**. **Try it in this page** goes back to trying it alone." },
     ],
-    list: ["Which network?", [
-      "**Devnet** is private, on your own computer. Start there.",
-      "**Testnet** is public, and its money has no value. rhobuilder asks for a recorded review first, and its manual lists what still blocks it.",
-      "**Mainnet** would be for real. rhobuilder refuses it today.",
+    list: ["Before you invite people", [
+      "Anybody can read everything in the app. Leave out real names and anything private.",
+      "It is for trying things out. The testnet can be wiped at any time, and the app with it.",
+      "Your part belongs to this browser. If you clear its data, you lose the part.",
+      "Nobody has reviewed the contracts this page writes, so never use one for anything of real value.",
+      "Blocks that are already on rholo still say yes to everything. A payment in your drawing moves no money.",
     ]],
-    note: "Nobody has reviewed the contracts this page writes, and anyone can read the answers people give in an app. Do not use one for real money or private things.",
-    more: ["Testnet, in rhobuilder's manual", `${MANUAL}/baseline.md`],
-    then: ["rhobuilder", "leader"],
+    note: "There is no way yet to put an app on a network with real money.",
+    then: ["member", "leader", "rhobuilder"],
   },
   trust: {
     title: "Choose whom you trust",
@@ -137,7 +142,7 @@ export const TOPICS = {
   child: {
     title: "A child, or anyone new",
     level: "simple",
-    intro: "Stay on Simple. Everything here is pretend, so press anything you like.",
+    intro: "Stay on Simple. Press anything you like: it is all pretend. Only **Put it on the testnet** is not, so ask a grown-up or a friend who knows it first.",
     steps: [
       { text: "Press **Play** and watch the little circles. Who gets the seat?", show: "#play" },
       { text: "Was that fair? If a button says **Make it fair**, press it and watch again.", show: "#fair" },
@@ -153,7 +158,8 @@ export const TOPICS = {
     steps: [
       { text: "Open the link and press **Play** to see who does what.", show: "#play" },
       { text: "Press **Start the app** and play your own part. Then try to cheat.", show: "#app" },
-      { text: "Look at **What the app remembers**. On a network, anyone could read that.", show: "#app" },
+      { text: "Look at **What the app remembers**. On the testnet, anyone can read that.", show: "#app" },
+      { text: "If the link opens an app on the testnet, what you do there is seen by others. To get a part, press **Copy my address** and send it to whoever put the app there.", show: "#app" },
       { text: "Tell the others what you found. You can also change your copy and send it back with **Copy link**.", show: "#share" },
     ],
     then: ["run", "trust"],
@@ -177,9 +183,9 @@ export const TOPICS = {
     intro: "Use Expert to see pinned versions and kinds of connection. The drawing is a rhobuilder.design/v1 file, and everything on it becomes Rholang.",
     steps: [
       { text: "The **Rholang** tab shows the whole app as one contract, and the starting files that rhobuilder writes.", show: "#tab-code" },
-      { text: "**Start the app** runs that contract on rholo's own interpreter in the page. It leaves out blocks, fees, signatures and other contracts.", show: "#app" },
+      { text: "**Start the app** runs that contract on rholo's own interpreter in the page. That is not a network. **Put it on the testnet** sends the same contract to testnet.rhobot.net, signed with a test key kept in this browser.", show: "#app" },
       { text: "Records in the starting files can be changed by anyone. Keep what matters inside a new part, or add your own check.", show: "#tab-code" },
-      { text: "Read the contract before you deploy it. Nobody has reviewed it.", show: "#tab-code" },
+      { text: "Read the contract before others rely on it. Nobody has reviewed it.", show: "#tab-code" },
     ],
     more: ["How this page works", "https://github.com/rhovision-org/visual-rhobuilder#readme"],
     then: ["rhobuilder", "deploy"],
@@ -193,7 +199,7 @@ export const TOPICS = {
       { text: "Send everybody the same link. A link is a copy, so say which one you are deciding on.", show: "#share" },
       { text: "Ask who disagrees and why. Change the drawing, then run it again.", show: ".board-scroll" },
       { text: "Decide together, in the way your group or organization decides. This page does not record the decision." },
-      { text: "Before real use, ask a developer to review the contract and agree who sets the app up. That person names who plays each part.", show: "#app" },
+      { text: "Before real use, ask a developer to review the contract and agree who puts the app on the network. That person gives out the parts, and cannot take one back.", show: "#app" },
     ],
     then: ["trust", "deploy", "member"],
   },
