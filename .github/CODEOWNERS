@@ -1,11 +1,12 @@
 # Default owner.
 * @jimscarver
 
-# The UI: Peter (UI) and Jim; either can approve.
-/index.html     @jimscarver @peteratomic
-/styles.css     @jimscarver @peteratomic
-/src/app.js     @jimscarver @peteratomic
-/docs/demo.png  @jimscarver @peteratomic
+# The UI. Peter (@peteratomic) is off reviews for now, at Jim's request.
+# Add him back to these four lines after the formal testnet release.
+/index.html     @jimscarver
+/styles.css     @jimscarver
+/src/app.js     @jimscarver
+/docs/demo.png  @jimscarver
 
 # The tether to rhobuilder. Pat (rhobuilder's lead) is requested on any change
 # to how Visual RhoBuilder pins, syncs or checks against rhobuilder; the rhobuilder-review

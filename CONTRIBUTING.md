@@ -10,7 +10,8 @@ Claude Code (cloud or CLI), DeepSeek CLI or any other agent.
 - **Pat (`@PatrickMockridge`)**: rhobuilder, and approval of anything in Visual RhoBuilder that might touch it
   or that changes the tether.
 - **Peter (`@peteratomic`)**: the UI (`index.html`, `styles.css`, `src/app.js`, `docs/demo.png`),
-  co-owned with Jim. Either of them can approve UI changes.
+  co-owned with Jim. Peter is off reviews until after the formal testnet release, so Jim approves UI
+  changes until then.
 - **Jim (`@jimscarver`)**: everything else (model, data, tech/math).
 
 `.github/CODEOWNERS` encodes this. Agent instructions are in [AGENTS.md](AGENTS.md), which
