@@ -140,6 +140,14 @@ export function addActor(design, name = "person") {
   return keyOf("actor", id);
 }
 
+// How many people play this part in a run. “Two of each person” can ask for more,
+// or with false for just one.
+export const MAX_CROWD = 5;
+export function crowdOf(actor, double = null) {
+  const people = Number.isInteger(actor.people) ? Math.min(Math.max(actor.people, 1), MAX_CROWD) : 1;
+  return double === false ? 1 : Math.max(people, double ? 2 : 1);
+}
+
 export function addResource(design, name = "record") {
   const id = freeId(design, name);
   const stateCell = `${id.replace(/-([a-z0-9])/g, (_, letter) => letter.toUpperCase())}State`;
@@ -161,10 +169,13 @@ export const STEP_KINDS = {
   check: "Looks at a record",
   process: "Passes it on",
   join: "Waits for everything coming in",
+  decide: "Decides which way to go",
+  first: "Goes on with whichever comes first",
+  stop: "Calls it off and undoes what was done",
 };
 
 export function addStep(design, kind = "effect") {
-  const label = { join: "wait for all" }[kind] ?? "step";
+  const label = { join: "wait for all", decide: "decide", first: "first to come", stop: "call it off" }[kind] ?? "step";
   const id = freeId(design, label);
   design.graph.vertices.push({ id, owner: "app", kind });
   return keyOf("vertex", id);
@@ -211,7 +222,9 @@ function declareVertex(design, node) {
 }
 
 export function connect(design, from, to, verb) {
-  if (from.id === to.id) return null;
+  // The only thing a box can do to itself is undo what it did.
+  const self = from.id === to.id;
+  if (self && from.type !== "component") return null;
   const word = String(verb ?? "").trim() || "uses";
   if (design.graph.edges.some((edge) => edge.from === from.id && edge.to === to.id && edge.verb === word)) return null;
   declareVertex(design, from);
@@ -219,23 +232,39 @@ export function connect(design, from, to, verb) {
   const base = slugify(`${from.id} ${word} ${to.id}`);
   let id = base;
   for (let n = 2; design.graph.edges.some((edge) => edge.id === id); n += 1) id = `${base}-${n}`;
-  design.graph.edges.push({ id, from: from.id, to: to.id, verb: word, kind: "call" });
+  // Joining a box back to one that leads to it means doing that part again.
+  const again = !self && to.type !== "actor" && leadsTo(design, to.id, from.id);
+  design.graph.edges.push({ id, from: from.id, to: to.id, verb: word, kind: self ? "undo" : again ? "again" : "call" });
   if (from.type === "actor" && !from.item.capabilities.includes(word)) from.item.capabilities.push(word);
   return id;
 }
 
+// Connections that are not simply followed when a box is finished.
+export const SPECIAL = ["recovery", "authority", "again", "late", "undo"];
+
+function leadsTo(design, from, to) {
+  const seen = new Set([from]);
+  for (const at of seen) {
+    for (const edge of design.graph.edges) if (edge.from === at && !SPECIAL.includes(edge.kind)) seen.add(edge.to);
+  }
+  return seen.has(to);
+}
+
 // What travels on a connection: "send", or "read"/"change" into a record,
-// "recovery" only after a refusal, "authority" for a permission.
+// "recovery" only after a refusal, "authority" for a permission, "again" back
+// to an earlier box, "late" when a person takes too long, and "undo" when the
+// whole thing is called off.
 export function modeOf(edge, reads, intoRecord) {
-  if (edge.kind === "recovery" || edge.kind === "authority") return edge.kind;
+  if (SPECIAL.includes(edge.kind)) return edge.kind;
   return intoRecord ? (reads ? "read" : "change") : "send";
 }
 
 export function setMode(design, edgeId, mode) {
   const edge = design.graph.edges.find((item) => item.id === edgeId);
-  const special = mode === "recovery" || mode === "authority";
-  if (special) edge.kind = mode;
-  else if (edge.kind === "recovery" || edge.kind === "authority") edge.kind = "call";
+  if (SPECIAL.includes(mode)) edge.kind = mode;
+  else if (SPECIAL.includes(edge.kind)) edge.kind = "call";
+  if (mode === "late") edge.wait ??= 10;
+  else delete edge.wait;
   if (mode === "read" || mode === "change") edge.access = mode;
   else delete edge.access;
 }

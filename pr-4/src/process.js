@@ -9,9 +9,16 @@
 //   - A record with an owner rule is checked and changed in one step. Without
 //     the rule that takes two steps, look and then change, and somebody else
 //     can come in between.
+//   - "Decide" takes one of its connections. This model has no answers to go by,
+//     so any of them can happen; the running app (src/app-contract.js) decides.
+//   - "First to come" goes on once and stops the others when they arrive.
+//   - A "go back" connection does a part again. A "too late" connection can
+//     happen instead of whatever a person was asked to do.
+//   - Somebody who is refused, with nothing drawn for that, or who reaches "call
+//     it off", stops, and what was done for them is undone, last things first.
 //   - Authority connections say who may do something. Nothing travels on them.
 
-import { nodesOf, raceGuard } from "./design-model.js";
+import { crowdOf, nodesOf, raceGuard } from "./design-model.js";
 
 const MAX_STEPS = 400;
 const READING = /^(read|check|look|view|see)s?\b/i;
@@ -21,43 +28,63 @@ export const isRecord = (node) => node.type === "resource" || node.item?.kind ==
 export const isRefusal = (edge) => edge.kind === "recovery";
 export const readsOnly = (edge, from) => edge.access === "read" || from?.item?.kind === "check"
   || (edge.access !== "change" && READING.test(edge.verb ?? ""));
-const carries = (edge) => edge.kind !== "authority";
+const carries = (edge) => !["authority", "late", "undo"].includes(edge.kind);
 
 // The parts of a design that a run needs, looked up once.
-function mapOf(design, registry) {
+export function mapOf(design, registry) {
   const nodes = new Map(nodesOf(design, registry).map((node) => [node.id, node]));
-  const edges = design.graph.edges.filter((edge) => carries(edge) && nodes.has(edge.from) && nodes.has(edge.to));
+  const drawn = design.graph.edges.filter((edge) => nodes.has(edge.from) && nodes.has(edge.to));
+  const edges = drawn.filter(carries);
   const out = new Map([...nodes.keys()].map((id) => [id, []]));
   const into = new Map([...nodes.keys()].map((id) => [id, []]));
   for (const edge of edges) {
     out.get(edge.from).push(edge);
     into.get(edge.to).push(edge);
   }
-  const reach = new Map([...nodes.values()].filter((node) => node.type === "actor").map(({ id }) => {
-    const seen = new Set([id]);
-    for (const at of seen) for (const edge of out.get(at)) seen.add(edge.to);
-    return [id, seen];
-  }));
-  const guarded = new Set([...nodes.values()].filter((node) => isRecord(node) && raceGuard(design, node.id)).map((node) => node.id));
-  return { nodes, out, into, reach, guarded };
-}
+  // Everything after a box, not through the boxes in `stop`, and not going back.
+  const next = new Map([...nodes.keys()].map((id) => [id, drawn.filter((edge) => edge.from === id && !["authority", "undo", "again"].includes(edge.kind))]));
+  const after = (from, stop = []) => {
+    const seen = new Set(from);
+    for (const at of seen) {
+      if (stop.includes(at) && !from.includes(at)) continue;
+      for (const edge of next.get(at)) seen.add(edge.to);
+    }
+    return seen;
+  };
 
-// People who act without waiting for a message from somebody else.
-function startersOf(map) {
-  const senders = [...map.reach.keys()].filter((id) => map.out.get(id).length);
-  const free = senders.filter((id) => map.into.get(id).every((edge) => map.reach.get(id).has(edge.from)));
-  return free.length ? free : senders.slice(0, 1);
+  // People who act without waiting for a message from somebody else. If they
+  // only wait for each other, the one drawn first begins. The design can say
+  // otherwise for a person (`begins`).
+  const senders = [...nodes.values()].filter(({ id, type }) => type === "actor" && next.get(id).length).map(({ id }) => id);
+  const whole = new Map(senders.map((id) => [id, after([id])]));
+  const waits = (id) => [...next.values()].flat().some((edge) => edge.to === id && !whole.get(id).has(edge.from));
+  const free = senders.filter((id) => !waits(id));
+  const first = free.filter((id, index) => !free.slice(0, index).some((other) => whole.get(id).has(other) && whole.get(other).has(id)));
+  const guess = first.length ? first : senders.slice(0, 1);
+  const chosen = senders.filter((id) => nodes.get(id).item.begins ?? guess.includes(id));
+  const starters = chosen.length ? chosen : guess;
+
+  const actors = [...nodes.values()].filter((node) => node.type === "actor").map(({ id }) => id);
+  const reach = new Map(actors.map((id) => [id, after([id], starters)]));
+  // Somebody who has already done their part when a message comes only hears it.
+  const without = new Map(actors.map((id) => [id, after(starters.filter((other) => other !== id), [id])]));
+  const news = new Set(drawn.filter((edge) => nodes.get(edge.to).type === "actor" && (!next.get(edge.to).length
+    || (edge.kind !== "again" && (starters.includes(edge.to) || !without.get(edge.to).has(edge.from))))).map((edge) => edge.id));
+  const of = (kind) => new Map([...nodes.keys()].map((id) => [id, drawn.filter((edge) => edge.kind === kind && edge.from === id)]));
+  const guarded = new Set([...nodes.values()].filter((node) => isRecord(node) && raceGuard(design, node.id)).map((node) => node.id));
+  return { nodes, out, into, reach, starters, news, guarded, late: of("late"), undo: of("undo") };
 }
 
 export function starters(design, registry) {
-  return startersOf(mapOf(design, registry));
+  return mapOf(design, registry).starters;
 }
 
-// options.double sends two people for every starting box.
-export function createRun(design, { registry = null, double = false } = {}) {
+// options.double sends two people for every starting box, or with false one.
+// Otherwise the design says how many.
+export function createRun(design, { registry = null, double = null } = {}) {
   const map = mapOf(design, registry);
   const run = {
-    map, step: 0, ready: [], people: {}, records: {}, joins: {}, trace: [], problems: [], visited: [], last: null,
+    map, step: 0, ready: [], people: {}, records: {}, joins: {}, firsts: {}, undo: {}, groups: 0, trace: [], problems: [], visited: [], last: null,
     done: false, outcome: "ready",
   };
   for (const node of map.nodes.values()) {
@@ -65,9 +92,10 @@ export function createRun(design, { registry = null, double = false } = {}) {
     const places = Number(node.item.capacity);
     run.records[node.id] = { places: Number.isInteger(places) && places > 0 ? places : null, version: 0, holders: [], by: null };
   }
-  for (const id of startersOf(map)) {
+  for (const id of map.starters) {
     const name = labelOf(map.nodes.get(id));
-    for (const n of double ? [1, 2] : [0]) {
+    const crowd = crowdOf(map.nodes.get(id).item, double);
+    for (const n of crowd > 1 ? Array.from({ length: crowd }, (_, index) => index + 1) : [0]) {
       const person = n ? `${id}#${n}` : id;
       run.people[person] = { actor: id, name: n ? `${name} ${n}` : name, status: "ready", detail: "" };
       enter(run, id, { person, seen: {}, path: [] });
@@ -79,11 +107,26 @@ export function createRun(design, { registry = null, double = false } = {}) {
 
 // ── Moving on ──────────────────────────────────────────────────────────────
 
-// Work waiting to happen: { person, edge, look, seen, path, at, todo }.
+// Work waiting to happen: { person, edge, look, seen, path, at, todo }. Tasks
+// with the same `either` group exclude each other unless they share an `option`.
 function enter(run, id, token) {
+  const late = run.map.late.get(id);
+  if (late.length) {
+    const before = run.ready.length;
+    act(run, id, token);
+    run.groups += 1;
+    for (const task of run.ready.slice(before)) Object.assign(task, { either: run.groups, option: "act" });
+    for (const edge of late) run.ready.push({ ...taskFor(token, edge), either: run.groups, option: edge.id });
+  } else act(run, id, token);
+}
+
+const taskFor = ({ person, seen, path }, edge) => ({ person, seen, path, edge: edge.id, look: false, reads: false, at: null, todo: [] });
+
+function act(run, id, token) {
   const records = run.map.out.get(id).filter((edge) =>
     isRecord(run.map.nodes.get(edge.to)) && !isRefusal(edge) && !token.path.includes(edge.id));
-  proceed(run, { ...token, at: id, todo: records.map((edge) => edge.id) });
+  const { person, seen, path } = token;
+  proceed(run, { person, seen, path, at: id, todo: records.map((edge) => edge.id) });
 }
 
 function proceed(run, token) {
@@ -96,19 +139,42 @@ function proceed(run, token) {
 }
 
 function leave(run, id, token, refused) {
-  for (const edge of run.map.out.get(id)) {
-    if (token.path.includes(edge.id) || isRefusal(edge) !== refused) continue;
-    run.ready.push({ person: token.person, seen: token.seen, path: token.path, edge: edge.id, look: false, reads: false, at: null, todo: [] });
-  }
+  const next = run.map.out.get(id).filter((edge) => !token.path.includes(edge.id) && isRefusal(edge) === refused);
+  if (refused && !run.map.out.get(id).some(isRefusal)) return callOff(run, token.person);
+  if (!refused) for (const edge of run.map.undo.get(id)) (run.undo[token.person] ??= []).unshift(edge.id);
+  if (run.map.nodes.get(id).item?.kind === "decide" && !refused) {
+    run.groups += 1;
+    for (const edge of next) run.ready.push({ ...taskFor(token, edge), either: run.groups, option: edge.id });
+  } else for (const edge of next) run.ready.push(taskFor(token, edge));
 }
 
-const edgeById = (run, task) => {
-  for (const edges of run.map.out.values()) {
-    const found = edges.find((edge) => edge.id === task.edge);
-    if (found) return found;
+// Everything this person still had going stops, and what was done is undone.
+function callOff(run, person) {
+  run.ready = run.ready.filter((item) => item.person !== person);
+  const [edge, ...rest] = run.undo[person] ?? [];
+  delete run.undo[person];
+  if (edge) run.ready.push({ ...taskFor({ person, seen: {}, path: [] }, { id: edge }), undo: rest });
+}
+
+const edgeById = ({ map }, { edge: id }) =>
+  [map.out, map.late, map.undo].flatMap((table) => [...table.values()]).flat().find((edge) => edge.id === id) ?? null;
+
+function undoStep(run, item, edge, event) {
+  const to = run.map.nodes.get(edge.to);
+  const person = run.people[item.person];
+  const record = run.records[edge.to];
+  event.kind = "undo";
+  event.text = `Undone for ${person.name}: “${edge.verb || "undo"}”, ${labelOf(to)}.`;
+  if (record) {
+    event.before = record.places === null ? record.version : record.holders.length;
+    if (record.places !== null) record.holders = record.holders.filter((holder) => holder !== item.person);
+    record.version += 1;
+    record.by = item.person;
+    event.after = record.places === null ? record.version : record.holders.length;
   }
-  return null;
-};
+  const [next, ...rest] = item.undo;
+  if (next) run.ready.push({ ...taskFor(item, { id: next }), undo: rest });
+}
 
 function refuse(run, task, event, reason) {
   event.ok = false;
@@ -194,16 +260,30 @@ function arriveAtJoin(run, id, token, edge) {
   return true;
 }
 
+// Goes on with the first delivery, and stops one from each of the others.
+function arriveAtFirst(run, id, token, edge) {
+  const late = (run.firsts[id] ??= []);
+  const reach = run.map.reach.get(run.people[token.person].actor);
+  const found = late.findIndex((item) => item.edge === edge.id && (item.person === token.person || !reach.has(edge.from)));
+  if (found >= 0) {
+    late.splice(found, 1);
+    return false;
+  }
+  for (const item of run.map.into.get(id)) if (item.id !== edge.id && !isRefusal(item)) late.push({ edge: item.id, person: token.person });
+  enter(run, id, token);
+  return true;
+}
+
 function deliver(run, task, edge, event, answer) {
   const from = run.map.nodes.get(edge.from);
   const to = run.map.nodes.get(edge.to);
   const person = run.people[task.person];
-  const token = { person: task.person, seen: task.seen, path: [...task.path, edge.id] };
+  const token = { person: task.person, seen: task.seen, path: edge.kind === "again" ? [] : [...task.path, edge.id] };
   const name = labelOf(to);
   event.kind = "send";
   const word = edge.verb || edge.label || "uses";
   event.text = ["check", "effect"].includes(to.item?.kind) ? `${person.name}: ${name}.`
-    : from.type === "actor" ? `${person.name} sends “${word}” to ${name}.` : `“${word}” goes to ${name} for ${person.name}.`;
+    : from.type === "actor" ? `${from.id === person.actor ? person.name : labelOf(from)} sends “${word}” to ${name}.` : `“${word}” goes to ${name} for ${person.name}.`;
   if (person.status !== "refused") Object.assign(person, { status: "active", detail: `At ${name}.` });
 
   if (to.item?.kind === "join") {
@@ -213,9 +293,23 @@ function deliver(run, task, edge, event, answer) {
     }
     return;
   }
+  if (edge.kind === "late") event.text = `${labelOf(from)} took too long, so “${word}”: ${name}.`;
+  if (to.item?.kind === "first") {
+    if (!arriveAtFirst(run, to.id, token, edge)) event.text = `${person.name}: too late, ${name} has already gone on.`;
+    return;
+  }
+  if (to.item?.kind === "stop") {
+    event.kind = "stop";
+    event.text = `${person.name}: ${name}.`;
+    Object.assign(person, { status: "stopped", detail: `${name}.` });
+    callOff(run, task.person);
+    return;
+  }
   if (to.type === "actor") {
-    event.text = `${name} hears “${word}”${to.id === person.actor ? "" : ` about ${person.name}`}.`;
-    if (!run.starting.has(to.id)) enter(run, to.id, token);
+    const news = run.map.news.has(edge.id);
+    event.text = edge.kind === "late" ? event.text
+      : `${name} ${news ? "hears" : "is asked"} “${word}”${to.id === person.actor ? "" : ` about ${person.name}`}.`;
+    if (!news) enter(run, to.id, token);
     return;
   }
   if (answer) {
@@ -234,7 +328,7 @@ function deliver(run, task, edge, event, answer) {
 function finish(run) {
   run.done = true;
   const stuck = Object.entries(run.joins).flatMap(([id, list]) => list
-    .filter((item) => run.people[item.person].status !== "refused")
+    .filter((item) => !["refused", "stopped"].includes(run.people[item.person].status))
     .map((item) => `${labelOf(run.map.nodes.get(id))} never got everything it waits for (${run.people[item.person].name}).`));
   if (run.ready.length) stuck.push(`Stopped after ${MAX_STEPS} steps.`);
   run.stuck = [...new Set(stuck)];
@@ -251,7 +345,7 @@ function copyOf(run) {
 export function callOf(run, index = 0) {
   const task = run.ready[index];
   const edge = task && !task.at && edgeById(run, task);
-  if (!edge || run.map.nodes.get(edge.to).type !== "component") return null;
+  if (!edge || task.undo || run.map.nodes.get(edge.to).type !== "component") return null;
   // Somebody who was passed the work asks as themselves, not as whoever started it.
   const from = run.map.nodes.get(edge.from);
   const { actor } = run.people[task.person];
@@ -265,20 +359,23 @@ export function callOf(run, index = 0) {
 export function step(run, index = 0, answer = null) {
   if (run.done || !run.ready[index]) return run;
   const next = copyOf(run);
-  next.starting = new Set(Object.values(next.people).map((person) => person.actor));
   const [task] = next.ready.splice(index, 1);
+  if (task.either) {
+    next.ready = next.ready.filter((item) => item.either !== task.either || item.option === task.option);
+    for (const item of next.ready) if (item.either === task.either) delete item.either;
+  }
   const edge = edgeById(next, task);
   next.step += 1;
   const event = {
     n: next.step, person: task.person, actor: next.people[task.person].actor, edge: edge.id, from: edge.from, to: edge.to, ok: true,
   };
-  if (task.at) useRecord(next, task, edge, event);
+  if (task.undo) undoStep(next, task, edge, event);
+  else if (task.at) useRecord(next, task, edge, event);
   else deliver(next, task, edge, event, answer);
   next.trace.push(event);
   next.visited = [...new Set([...next.visited, edge.id])];
   next.last = event;
   next.outcome = "running";
-  delete next.starting;
   if (!next.ready.length || next.step >= MAX_STEPS) finish(next);
   return next;
 }
@@ -292,6 +389,16 @@ export const ORDERS = {
 };
 
 export function pick(run, order) {
+  const index = pickAny(run, order);
+  const { either } = run.ready[index] ?? {};
+  if (!either) return index;
+  // Of several ways to go, take the one used least, and being late last.
+  const cost = (item) => (run.map.late.get(edgeById(run, item).from).some((edge) => edge.id === item.edge) ? 1000 : 0)
+    + run.trace.filter((event) => event.edge === item.edge && event.person === item.person).length;
+  return run.ready.reduce((best, item, at) => (item.either === either && cost(item) < cost(run.ready[best]) ? at : best), index);
+}
+
+function pickAny(run, order) {
   const people = Object.keys(run.people);
   if (order === "solo") {
     const first = Math.min(...run.ready.map((task) => people.indexOf(task.person)));
@@ -317,7 +424,7 @@ export function choices(run) {
   return run.ready.map((task) => {
     const edge = edgeById(run, task);
     const to = labelOf(run.map.nodes.get(edge.to));
-    const what = task.at ? (task.look ? `look at ${to}` : `change ${to}`) : `“${edge.verb || edge.label || "uses"}” to ${to}`;
+    const what = task.undo ? `undo: ${edge.verb || to}` : task.at ? (task.look ? `look at ${to}` : `change ${to}`) : `“${edge.verb || edge.label || "uses"}” to ${to}`;
     return { edge: edge.id, person: task.person, text: `${run.people[task.person].name}: ${what}` };
   });
 }
@@ -336,7 +443,7 @@ export function tryEveryOrder(start, limit = 4000) {
       if (run.outcome === "stuck") stuck ??= picks;
       continue;
     }
-    const key = JSON.stringify([run.records, run.joins, run.ready.map((task) => JSON.stringify(task)).sort()]);
+    const key = JSON.stringify([run.records, run.joins, run.firsts, run.undo, run.ready.map((item) => JSON.stringify({ ...item, either: Boolean(item.either) })).sort()]);
     if (seen.has(key)) continue;
     seen.add(key);
     run.ready.forEach((_, index) => {
@@ -359,6 +466,8 @@ export function story(run, search = null) {
   if (run.outcome === "problem") return run.last.problem ? run.last.text : `Oops! ${run.problems[0].text}`;
   if (run.outcome === "stuck") return run.stuck[0];
   const refused = Object.values(run.people).filter((person) => person.status === "refused").map((person) => person.name);
+  const off = Object.values(run.people).filter((person) => person.status === "stopped").map((person) => person.name);
+  if (off.length && !refused.length) return `It was called off for ${off.join(" and ")}, and what was done is undone.`;
   const told = refused.length ? ` ${refused.join(" and ")} ${refused.length > 1 ? "were" : "was"} told no, so nobody got a broken promise.` : "";
   if (search?.picks) return `It worked this time.${told} In another order it goes wrong.`;
   return `It works!${told}`;

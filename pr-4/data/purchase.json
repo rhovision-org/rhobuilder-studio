@@ -1,0 +1,377 @@
+{
+  "schema": "rhobuilder.design/v1",
+  "app": {
+    "name": "Purchase approval",
+    "slug": "purchase-approval",
+    "summary": "Small purchases go straight to the supplier. Large ones need a yes first, and the money is given back if the order falls through.",
+    "networks": [
+      "devnet"
+    ]
+  },
+  "uniqueValue": "Nobody runs it: the shared budget, the approval and the order hold each other to the drawing.",
+  "actors": [
+    {
+      "id": "buyer",
+      "label": "Buyer",
+      "capabilities": [
+        "asks"
+      ]
+    },
+    {
+      "id": "approver",
+      "label": "Approver",
+      "capabilities": [
+        "answers"
+      ]
+    },
+    {
+      "id": "supplier",
+      "label": "Supplier",
+      "capabilities": [
+        "replies"
+      ]
+    }
+  ],
+  "resources": [],
+  "components": [
+    {
+      "id": "budget",
+      "label": "Shared budget",
+      "tag": "new",
+      "kind": "custom",
+      "whyUnique": "Keeps the money set aside for each order and gives it back when the order is called off.",
+      "noRegisteredAlternative": [
+        "rcash.account-factory"
+      ],
+      "arms": [
+        "reserve",
+        "release"
+      ],
+      "leanStatus": "owed"
+    }
+  ],
+  "conservation": [],
+  "concurrency": [],
+  "remedies": [],
+  "acceptance": [
+    {
+      "id": "small-is-quick",
+      "given": "a budget of 500",
+      "when": "the buyer asks for something of 100 or less",
+      "then": "nobody has to approve it",
+      "components": [],
+      "arms": [
+        "budget.reserve"
+      ]
+    },
+    {
+      "id": "money-comes-back",
+      "given": "money set aside for an order",
+      "when": "the supplier cannot deliver",
+      "then": "the money is back in the budget",
+      "components": [],
+      "arms": [
+        "budget.release"
+      ]
+    }
+  ],
+  "graph": {
+    "vertices": [
+      {
+        "id": "buyer",
+        "label": "Buyer",
+        "kind": "actor",
+        "owner": "app"
+      },
+      {
+        "id": "how-much",
+        "label": "How much is it?",
+        "kind": "decide",
+        "owner": "app"
+      },
+      {
+        "id": "approver",
+        "label": "Approver",
+        "kind": "actor",
+        "owner": "app"
+      },
+      {
+        "id": "answer",
+        "label": "Approved?",
+        "kind": "decide",
+        "owner": "app"
+      },
+      {
+        "id": "budget",
+        "label": "Shared budget",
+        "kind": "adapter",
+        "owner": "app"
+      },
+      {
+        "id": "supplier",
+        "label": "Supplier",
+        "kind": "actor",
+        "owner": "app"
+      },
+      {
+        "id": "stock",
+        "label": "Can deliver?",
+        "kind": "decide",
+        "owner": "app"
+      },
+      {
+        "id": "deliver",
+        "label": "Send the goods",
+        "kind": "effect",
+        "owner": "app"
+      },
+      {
+        "id": "call-off",
+        "label": "Call it off",
+        "kind": "stop",
+        "owner": "app"
+      }
+    ],
+    "edges": [
+      {
+        "id": "asks",
+        "from": "buyer",
+        "to": "how-much",
+        "verb": "asks",
+        "kind": "data",
+        "asks": [
+          {
+            "name": "item",
+            "type": "text"
+          },
+          {
+            "name": "amount",
+            "type": "number"
+          }
+        ]
+      },
+      {
+        "id": "small",
+        "from": "how-much",
+        "to": "budget",
+        "verb": "reserve",
+        "kind": "data",
+        "when": {
+          "ask": "amount",
+          "is": "atMost",
+          "value": 100
+        }
+      },
+      {
+        "id": "large",
+        "from": "how-much",
+        "to": "approver",
+        "verb": "please approve",
+        "kind": "data"
+      },
+      {
+        "id": "answers",
+        "from": "approver",
+        "to": "answer",
+        "verb": "answers",
+        "kind": "data",
+        "asks": [
+          {
+            "name": "approved",
+            "type": "yesno"
+          }
+        ]
+      },
+      {
+        "id": "no-answer",
+        "from": "approver",
+        "to": "call-off",
+        "verb": "no answer",
+        "kind": "late",
+        "wait": 10
+      },
+      {
+        "id": "yes",
+        "from": "answer",
+        "to": "budget",
+        "verb": "reserve",
+        "kind": "data",
+        "when": {
+          "ask": "approved",
+          "is": "is",
+          "value": true
+        }
+      },
+      {
+        "id": "change",
+        "from": "answer",
+        "to": "buyer",
+        "verb": "change it",
+        "kind": "again"
+      },
+      {
+        "id": "give-back",
+        "from": "budget",
+        "to": "budget",
+        "verb": "release",
+        "kind": "undo"
+      },
+      {
+        "id": "orders",
+        "from": "budget",
+        "to": "supplier",
+        "verb": "order",
+        "kind": "data"
+      },
+      {
+        "id": "replies",
+        "from": "supplier",
+        "to": "stock",
+        "verb": "replies",
+        "kind": "data",
+        "asks": [
+          {
+            "name": "can deliver",
+            "type": "yesno"
+          }
+        ]
+      },
+      {
+        "id": "can",
+        "from": "stock",
+        "to": "deliver",
+        "verb": "yes",
+        "kind": "data",
+        "when": {
+          "ask": "can deliver",
+          "is": "is",
+          "value": true
+        }
+      },
+      {
+        "id": "cannot",
+        "from": "stock",
+        "to": "call-off",
+        "verb": "no",
+        "kind": "data"
+      },
+      {
+        "id": "sent",
+        "from": "deliver",
+        "to": "buyer",
+        "verb": "on its way",
+        "kind": "data"
+      }
+    ]
+  },
+  "studio": {
+    "id": "purchase-approval",
+    "title": "Purchase approval",
+    "caption": "Decides, waits, goes back, and undoes what was done.",
+    "layout": {
+      "actor:buyer": {
+        "x": 110,
+        "y": 500
+      },
+      "vertex:how-much": {
+        "x": 350,
+        "y": 240
+      },
+      "actor:approver": {
+        "x": 350,
+        "y": 380
+      },
+      "vertex:answer": {
+        "x": 660,
+        "y": 500
+      },
+      "component:budget": {
+        "x": 660,
+        "y": 240
+      },
+      "actor:supplier": {
+        "x": 930,
+        "y": 240
+      },
+      "vertex:stock": {
+        "x": 1180,
+        "y": 240
+      },
+      "vertex:deliver": {
+        "x": 930,
+        "y": 80
+      },
+      "vertex:call-off": {
+        "x": 930,
+        "y": 500
+      }
+    },
+    "logic": {
+      "budget": {
+        "setUpBy": "approver",
+        "memory": [
+          {
+            "name": "left",
+            "type": "number",
+            "start": 500
+          }
+        ],
+        "actions": {
+          "reserve": {
+            "who": "anyone",
+            "asks": [
+              {
+                "name": "amount",
+                "type": "number"
+              }
+            ],
+            "rules": [
+              {
+                "what": {
+                  "from": "memory",
+                  "name": "left"
+                },
+                "is": "atLeast",
+                "value": {
+                  "from": "ask",
+                  "name": "amount"
+                },
+                "otherwise": "there is not enough left"
+              }
+            ],
+            "steps": [
+              {
+                "do": "subtract",
+                "memory": "left",
+                "value": {
+                  "from": "ask",
+                  "name": "amount"
+                }
+              }
+            ]
+          },
+          "release": {
+            "who": "anyone",
+            "asks": [
+              {
+                "name": "amount",
+                "type": "number"
+              }
+            ],
+            "rules": [],
+            "steps": [
+              {
+                "do": "add",
+                "memory": "left",
+                "value": {
+                  "from": "ask",
+                  "name": "amount"
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
