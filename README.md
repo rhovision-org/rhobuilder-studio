@@ -188,6 +188,13 @@ viewer instead of from a group's admins. The people are made up,
 your choices stay in the browser, and no opinion changes a test result. It is not the independent
 review of gate A03.
 
+### Help
+
+**Help** in the header opens step-by-step help next to the drawing: getting started, drawing and running an app,
+using it with rhobuilder and deploying, and a short path for a child, a group or organization member, the person who draws
+the app, a developer and a group or organization leader. **Show me** points at the button on the page. `?help=deploy` in a link opens a topic.
+The words are in `src/help-topics.js`; change them when a button or what it does changes.
+
 ### Demo script
 
 1. Press **Play**. Both guests see the seat free, both take it, and the graph turns red.
@@ -298,6 +305,7 @@ src/process.js              runs any design on its graph, step by step
 src/design-model.js         editing operations
 src/engine.js, engine/      rhobuilder's check and contracts in the browser
 src/levels.js               Simple / Advanced / Expert
+src/help-topics.js, help.js the Help menu: its words, and the panel
 src/trust.js, trust-view.js FreeTrust model and panel: trust that starts from the viewer
 data/primitives.json        vendored upstream registry snapshot
 data/booking.json           vendored upstream booking fixture
